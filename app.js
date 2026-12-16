@@ -2,8 +2,8 @@
    1) مقادیر Supabase را از Project Settings > API وارد کنید.
    2) هرگز service_role key را در این فایل قرار ندهید؛ فقط anon/publishable key.
 */
-const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY";
+const const SUPABASE_URL = "https://gewejsaakoyrolsbssxz.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_EgWBSDHJ0vHddLfg9grR9g_cCFrXJ5e";
 
 const $ = (id) => document.getElementById(id);
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("YOUR_") && !SUPABASE_ANON_KEY.includes("YOUR_");
