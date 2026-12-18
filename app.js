@@ -11,6 +11,7 @@
 const SUPABASE_URL = "https://gewejsaakoyrolsbssxz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_EgWBSDHJ0vHddLfg9grR9g_cCFrXJ5e";
 
+alert("فایل app.js اجرا شد");
 const $ = id => document.getElementById(id);
 
 let supabase = null;
