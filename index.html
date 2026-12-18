@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#102a56">
   <title>صف‌یار اندیشا | مدیریت هوشمند نوبت</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -14,63 +13,121 @@
       <span class="brand-mark">ص</span>
       <span><b>صف‌یار</b><small>اندیشا</small></span>
     </a>
+
     <div class="top-actions">
-      <span id="connection" class="connection offline">اتصال تنظیم نشده</span>
-      <button id="logoutBtn" class="btn btn-ghost hidden">خروج</button>
+      <span id="connection" class="connection offline">در حال راه‌اندازی…</span>
+      <button id="logoutBtn" class="btn btn-ghost hidden" type="button">خروج</button>
     </div>
   </header>
+
+  <noscript>
+    <p class="notice">برای استفاده از صف‌یار، جاوااسکریپت مرورگر را فعال کنید.</p>
+  </noscript>
 
   <main class="shell">
     <section class="hero">
       <div>
-        <span class="eyebrow">ANDISHA STUDIO</span>
+        <span class="eyebrow">صف‌یار اندیشا</span>
         <h1>نوبت تو، <em>بدون انتظار اضافی.</em></h1>
         <p>نوبت‌دهی و مدیریت صف برای کسب‌وکارهای خدماتی؛ ساده، شفاف و آنلاین.</p>
       </div>
+
       <div class="hero-art" aria-hidden="true">
-        <div class="ticket"><small>شماره نوبت</small><strong>۰۱۲</strong><span>در انتظار</span></div>
+        <div class="ticket">
+          <small>شماره نوبت</small>
+          <strong>۰۱۲</strong>
+          <span>در انتظار</span>
+        </div>
         <div class="spark">✦</div>
       </div>
     </section>
 
-    <section id="setupNotice" class="notice">
-      <b>یک مرحله راه‌اندازی لازم است</b>
-      <p>برای فعال‌شدن حساب‌های چندکاربره، ابتدا پروژه Supabase بسازید و مقادیر اتصال را در فایل <code>app.js</code> وارد کنید. راهنما در فایل README قرار دارد.</p>
+    <section id="setupNotice" class="notice hidden">
+      <b>اتصال Supabase برقرار نشد</b>
+      <p id="setupNoticeText">
+        آدرس، کلید عمومی و اتصال اینترنت را بررسی کنید. راهنما در README قرار دارد.
+      </p>
     </section>
 
     <section id="authSection" class="panel">
       <div class="section-heading">
-        <div><span class="eyebrow">ورود امن کاربران</span><h2>شروع با صف‌یار</h2></div>
-        <span class="lock">● اتصال امن</span>
+        <div>
+          <span class="eyebrow">ورود امن کاربران</span>
+          <h2>شروع با صف‌یار</h2>
+        </div>
+        <span class="lock">● ورود امن</span>
       </div>
+
       <div class="auth-tabs">
-        <button class="tab active" data-tab="login">ورود</button>
-        <button class="tab" data-tab="signup">ساخت حساب</button>
+        <button class="tab active" data-tab="login" type="button">ورود</button>
+        <button class="tab" data-tab="signup" type="button">ساخت حساب</button>
       </div>
+
       <form id="authForm" class="form-grid">
-        <label id="nameField" class="hidden">نام و نام خانوادگی<input id="fullName" autocomplete="name" placeholder="مثلاً سارا احمدی"></label>
-        <label>ایمیل<input id="email" type="email" required autocomplete="email" placeholder="name@example.com"></label>
-        <label>گذرواژه<input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="حداقل ۸ نویسه"></label>
-        <button class="btn btn-primary full" type="submit" id="authSubmit">ورود به حساب</button>
+        <label id="nameField" class="hidden">
+          نام و نام خانوادگی
+          <input id="fullName" autocomplete="name" placeholder="مثلاً سارا احمدی">
+        </label>
+
+        <label>
+          ایمیل
+          <input id="email" type="email" required autocomplete="email"
+                 placeholder="name@example.com">
+        </label>
+
+        <label>
+          گذرواژه
+          <input id="password" type="password" required minlength="8"
+                 autocomplete="current-password" placeholder="حداقل ۸ نویسه">
+        </label>
+
+        <button class="btn btn-primary full" type="submit" id="authSubmit">
+          ورود به حساب
+        </button>
       </form>
+
       <p id="authMessage" class="message" role="status"></p>
-      <p class="fineprint">در این نسخه، ورود ایمیل/گذرواژه فعال است. اتصال ورود یکپارچه ایتا در مرحله جداگانه و پس از تنظیم تأییدشده سمت سرور انجام می‌شود.</p>
+
+      <p class="fineprint">
+        در این نسخه، ورود ایمیل/گذرواژه فعال است. اتصال ورود یکپارچه ایتا در مرحله
+        جداگانه و پس از تنظیم تأییدشده سمت سرور انجام می‌شود.
+      </p>
     </section>
 
     <section id="appSection" class="hidden">
       <div class="welcome-row">
-        <div><span class="eyebrow">داشبورد شما</span><h2 id="welcomeTitle">خوش آمدید</h2></div>
+        <div>
+          <span class="eyebrow">داشبورد شما</span>
+          <h2 id="welcomeTitle">خوش آمدید</h2>
+        </div>
         <span id="userEmail" class="user-chip"></span>
       </div>
+
       <div class="dashboard-grid">
         <section class="panel">
-          <div class="section-heading"><div><span class="eyebrow">فضای کسب‌وکار</span><h2>کسب‌وکار من</h2></div></div>
-          <div id="businessList" class="business-list"><p class="muted">در حال دریافت اطلاعات…</p></div>
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">فضای کسب‌وکار</span>
+              <h2>کسب‌وکار من</h2>
+            </div>
+          </div>
+
+          <div id="businessList" class="business-list">
+            <p class="muted">در حال دریافت اطلاعات…</p>
+          </div>
+
           <details class="create-box">
             <summary>＋ ثبت کسب‌وکار جدید</summary>
+
             <form id="businessForm" class="form-grid compact">
-              <label>نام کسب‌وکار<input id="businessName" required maxlength="80" placeholder="مثلاً سالن زیبایی بهار"></label>
-              <label>نوع فعالیت
+              <label>
+                نام کسب‌وکار
+                <input id="businessName" required maxlength="80"
+                       placeholder="مثلاً سالن زیبایی بهار">
+              </label>
+
+              <label>
+                نوع فعالیت
                 <select id="businessCategory" required>
                   <option value="beauty">سالن زیبایی</option>
                   <option value="auto">تعمیرگاه و خدمات خودرو</option>
@@ -78,59 +135,157 @@
                   <option value="services">سایر خدمات</option>
                 </select>
               </label>
-              <label>شهر<input id="businessCity" maxlength="60" placeholder="نام شهر"></label>
-              <label>توضیح کوتاه<input id="businessDescription" maxlength="180" placeholder="خدمات و ساعت کاری…"></label>
-              <button class="btn btn-primary full" type="submit">ساخت صفحه کسب‌وکار</button>
+
+              <label>
+                شهر
+                <input id="businessCity" maxlength="60" placeholder="نام شهر">
+              </label>
+
+              <label>
+                توضیح کوتاه
+                <input id="businessDescription" maxlength="180"
+                       placeholder="خدمات و ساعت کاری…">
+              </label>
+
+              <button class="btn btn-primary full" type="submit">
+                ساخت صفحه کسب‌وکار
+              </button>
             </form>
           </details>
         </section>
 
         <section class="panel">
-          <div class="section-heading"><div><span class="eyebrow">نمای کلی</span><h2>وضعیت نوبت‌ها</h2></div></div>
-          <div class="stats">
-            <div class="stat"><strong id="statToday">۰</strong><span>نوبت امروز</span></div>
-            <div class="stat"><strong id="statWaiting">۰</strong><span>در انتظار</span></div>
-            <div class="stat"><strong id="statDone">۰</strong><span>انجام‌شده</span></div>
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">نمای کلی</span>
+              <h2>وضعیت نوبت‌ها</h2>
+            </div>
           </div>
-          <p class="muted small">برای دیدن آمار، یک کسب‌وکار را از فهرست انتخاب کنید.</p>
+
+          <div class="stats">
+            <div class="stat">
+              <strong id="statToday">۰</strong>
+              <span>نوبت امروز</span>
+            </div>
+            <div class="stat">
+              <strong id="statWaiting">۰</strong>
+              <span>در انتظار</span>
+            </div>
+            <div class="stat">
+              <strong id="statDone">۰</strong>
+              <span>انجام‌شده</span>
+            </div>
+          </div>
+
+          <p class="muted small">
+            برای دیدن آمار، یک کسب‌وکار را از فهرست انتخاب کنید.
+          </p>
         </section>
       </div>
 
       <section id="businessWorkspace" class="panel hidden">
         <div class="section-heading">
-          <div><span class="eyebrow">مدیریت خدمات و صف</span><h2 id="selectedBusinessTitle">کسب‌وکار انتخاب‌شده</h2></div>
+          <div>
+            <span class="eyebrow">مدیریت خدمات و صف</span>
+            <h2 id="selectedBusinessTitle">کسب‌وکار انتخاب‌شده</h2>
+          </div>
           <span id="businessCategoryBadge" class="category-badge"></span>
         </div>
+
         <div class="workspace-grid">
           <div>
             <h3>افزودن خدمت</h3>
+
             <form id="serviceForm" class="form-grid compact">
-              <label>نام خدمت<input id="serviceName" required maxlength="80" placeholder="مثلاً کوتاهی مو"></label>
-              <label>مدت (دقیقه)<input id="serviceDuration" type="number" min="5" max="480" value="30" required></label>
-              <label>هزینه (تومان)<input id="servicePrice" type="number" min="0" step="1000" value="0"></label>
-              <button class="btn btn-primary full" type="submit">ثبت خدمت</button>
+              <label>
+                نام خدمت
+                <input id="serviceName" required maxlength="80"
+                       placeholder="مثلاً کوتاهی مو">
+              </label>
+
+              <label>
+                مدت (دقیقه)
+                <input id="serviceDuration" type="number" min="5" max="480"
+                       value="30" required>
+              </label>
+
+              <label>
+                هزینه (تومان)
+                <input id="servicePrice" type="number" min="0" step="1000"
+                       value="0">
+              </label>
+
+              <button class="btn btn-primary full" type="submit">
+                ثبت خدمت
+              </button>
             </form>
+
             <div id="serviceList" class="item-list"></div>
           </div>
+
           <div>
             <h3>ثبت نوبت آزمایشی / مشتری</h3>
+
             <form id="bookingForm" class="form-grid compact">
-              <label>نام مشتری<input id="customerName" required maxlength="80" placeholder="نام مشتری"></label>
-              <label>شماره تماس (اختیاری)<input id="customerPhone" inputmode="tel" maxlength="20" placeholder="شماره تماس"></label>
-              <label>خدمت<select id="bookingService" required><option value="">ابتدا خدمت بسازید</option></select></label>
-              <label>تاریخ و ساعت<input id="bookingTime" type="datetime-local" required></label>
-              <button class="btn btn-primary full" type="submit">ثبت نوبت</button>
+              <label>
+                نام مشتری
+                <input id="customerName" required maxlength="80"
+                       placeholder="نام مشتری">
+              </label>
+
+              <label>
+                شماره تماس (اختیاری)
+                <input id="customerPhone" inputmode="tel" maxlength="20"
+                       placeholder="شماره تماس">
+              </label>
+
+              <label>
+                خدمت
+                <select id="bookingService" required>
+                  <option value="">ابتدا خدمت بسازید</option>
+                </select>
+              </label>
+
+              <label>
+                تاریخ و ساعت
+                <input id="bookingTime" type="datetime-local" required>
+              </label>
+
+              <button class="btn btn-primary full" type="submit">
+                ثبت نوبت
+              </button>
             </form>
-            <p class="fineprint">در نسخه فعلی، ثبت نوبت از پنل مدیر انجام می‌شود. در گام بعد، صفحه عمومی رزرو مشتری و کنترل تداخل زمانی اضافه خواهد شد.</p>
+
+            <p class="fineprint">
+              در نسخه فعلی، ثبت نوبت از پنل مدیر انجام می‌شود. صفحه عمومی رزرو مشتری
+              هنوز پیاده‌سازی نشده است؛ برای امنیت، رزرو عمومی باید با Edge Function و
+              اعتبارسنجی سمت سرور اضافه شود.
+            </p>
           </div>
         </div>
-        <div class="queue-heading"><h3>صف نوبت‌ها</h3><button id="refreshBtn" class="btn btn-ghost">به‌روزرسانی</button></div>
-        <div id="bookingList" class="booking-list"><p class="muted">هنوز نوبتی ثبت نشده است.</p></div>
+
+        <div class="queue-heading">
+          <h3>صف نوبت‌ها</h3>
+          <button id="refreshBtn" class="btn btn-ghost" type="button">
+            به‌روزرسانی
+          </button>
+        </div>
+
+        <div id="bookingList" class="booking-list">
+          <p class="muted">هنوز نوبتی ثبت نشده است.</p>
+        </div>
       </section>
     </section>
   </main>
-<footer class="footer">صف‌یار اندیشا · طراحی و توسعه: <b>زهرا صفری‌پور</b> · <span>zahra.safaripour</span></footer>
-<div id="toast" class="toast" role="status"></div>
-<script src="./app.js?v=20261218-4"></script>
+
+  <footer class="footer">
+    صف‌یار اندیشا · طراحی و توسعه: <b>زهرا صفری‌پور</b> ·
+    <span>zahra.safaripour</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js?v=20261218-5"></script>
 </body>
 </html>
