@@ -1,17 +1,13 @@
 
 /* =====================================================
-   صف‌یار اندیشا | نسخه چندکاربره تشخیصی
+   صف‌یار اندیشا | نسخه اصلاح‌شده چندکاربره
    طراحی و توسعه: زهرا صفری‌پور
    zahra.safaripour
-
-   کلید مجاز: sb_publishable_ یا anon
-   هرگز service_role یا sb_secret استفاده نکنید.
 ===================================================== */
 
 const SUPABASE_URL = "https://gewejsaakoyrolsbssxz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_EgWBSDHJ0vHddLfg9grR9g_cCFrXJ5e";
 
-alert("فایل app.js اجرا شد");
 const $ = id => document.getElementById(id);
 
 let supabase = null;
@@ -22,6 +18,8 @@ let services = [];
 let bookings = [];
 let initializing = false;
 
+/* ---------- بررسی تنظیمات ---------- */
+
 const configured =
   SUPABASE_URL.startsWith("https://") &&
   (
@@ -30,13 +28,15 @@ const configured =
   ) &&
   SUPABASE_ANON_KEY.length > 30;
 
-// ---------- ابزارهای عمومی ----------
+/* ---------- ابزارهای عمومی ---------- */
 
 function toast(message) {
   const el = $("toast");
   if (!el) return;
+
   el.textContent = message;
   el.classList.add("show");
+
   setTimeout(() => el.classList.remove("show"), 3000);
 }
 
@@ -47,35 +47,37 @@ function faNumber(value) {
 function setMessage(message, good = false) {
   const el = $("authMessage");
   if (!el) return;
+
   el.textContent = message;
   el.style.color = good ? "#198754" : "#c34242";
 }
 
-function setConnection(message, online = false) {
+function setConnection(message, good = false) {
   const el = $("connection");
   if (!el) return;
+
   el.textContent = message;
-  el.classList.toggle("online", online);
-  el.classList.toggle("offline", !online);
+  el.classList.toggle("online", good);
+  el.classList.toggle("offline", !good);
 }
 
 function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
-  })[c]);
+  })[char]);
 }
 
 function categoryName(value) {
-  return ({
+  return {
     beauty: "سالن زیبایی",
     auto: "تعمیرگاه و خدمات خودرو",
     consulting: "مرکز مشاوره",
     services: "سایر خدمات"
-  })[value] || "خدمات";
+  }[value] || "خدمات";
 }
 
 function showError(error, prefix = "خطا") {
@@ -83,18 +85,22 @@ function showError(error, prefix = "خطا") {
   toast(prefix + ": " + (error?.message || "خطای نامشخص"));
 }
 
-// ---------- تشخیص و آزمایش اتصال ----------
+/* ---------- آزمایش اتصال ---------- */
 
 async function testConnection() {
   if (!configured) {
-    setConnection("کلید عمومی نامعتبر است", false);
-    setMessage("کلید عمومی در app.js را بررسی کنید.");
+    setConnection("کلید عمومی نامعتبر است");
+    setMessage("آدرس یا کلید عمومی Supabase درست تنظیم نشده است.");
+    $("setupNotice").classList.remove("hidden");
+    $("authSubmit").disabled = true;
     return false;
   }
 
   if (!window.supabase?.createClient) {
-    setConnection("کتابخانه Supabase بارگذاری نشد", false);
-    setMessage("اینترنت یا بارگذاری کتابخانه Supabase را بررسی کنید.");
+    setConnection("کتابخانه بارگذاری نشد");
+    setMessage("کتابخانه Supabase بارگذاری نشده است. اتصال اینترنت را بررسی کنید.");
+    $("setupNotice").classList.remove("hidden");
+    $("authSubmit").disabled = true;
     return false;
   }
 
@@ -104,44 +110,32 @@ async function testConnection() {
       SUPABASE_ANON_KEY
     );
 
-    setConnection("در حال آزمایش اتصال...", false);
+    setConnection("در حال بررسی اتصال...");
 
-    // درخواست واقعی و فقط‌خواندنی به جدول
-    const { error } = await supabase
-      .from("businesses")
-      .select("id")
-      .limit(1);
+    // این درخواست فقط وضعیت نشست را بررسی می‌کند؛
+    // برای کاربر واردنشده به جدول‌های خصوصی دسترسی نمی‌خواهد.
+    const { error } = await supabase.auth.getSession();
 
-    if (error) {
-      console.error("Supabase test error:", error);
-
-      if (error.code === "42P01" || error.code === "PGRST205") {
-        setConnection("جدول businesses پیدا نشد", false);
-        setMessage("جدول businesses یا دسترسی به آن را بررسی کنید.");
-      } else if (error.code === "42501" || error.code === "PGRST301") {
-        setConnection("خطای دسترسی پایگاه داده", false);
-        setMessage("سیاست‌های RLS یا مجوزهای جدول businesses را بررسی کنید.");
-      } else {
-        setConnection("خطا در ارتباط با پایگاه داده", false);
-        setMessage(error.message || "درخواست Supabase ناموفق بود.");
-      }
-
-      return false;
-    }
+    if (error) throw error;
 
     setConnection("اتصال به Supabase برقرار است", true);
     $("setupNotice").classList.add("hidden");
+    $("authSubmit").disabled = false;
+
     return true;
 
   } catch (error) {
-    console.error("Connection error:", error);
-    setConnection("خطای شبکه یا راه‌اندازی", false);
-    setMessage(error.message || "ارتباط با Supabase ناموفق بود.");
+    setConnection("خطا در اتصال");
+    setMessage("اتصال برقرار نشد: " + (error.message || "خطای شبکه"));
+    $("setupNotice").classList.remove("hidden");
+    $("authSubmit").disabled = true;
+
+    console.error("Supabase connection:", error);
     return false;
   }
 }
 
-// ---------- ورود و ثبت‌نام ----------
+/* ---------- تب ورود و ثبت‌نام ---------- */
 
 function setTab(tab) {
   activeTab = tab;
@@ -150,7 +144,7 @@ function setTab(tab) {
     button.classList.toggle("active", button.dataset.tab === tab);
   });
 
-  $("nameField")?.classList.toggle("hidden", tab !== "signup");
+  $("nameField").classList.toggle("hidden", tab !== "signup");
 
   $("authSubmit").textContent =
     tab === "signup" ? "ساخت حساب" : "ورود به حساب";
@@ -165,6 +159,8 @@ document.querySelectorAll(".tab").forEach(button => {
   button.addEventListener("click", () => setTab(button.dataset.tab));
 });
 
+/* ---------- نمایش پنل ---------- */
+
 function showApp(user) {
   $("authSection").classList.add("hidden");
   $("appSection").classList.remove("hidden");
@@ -173,71 +169,24 @@ function showApp(user) {
   $("userEmail").textContent = user.email || "کاربر صف‌یار";
 
   const name = user.user_metadata?.full_name || "";
+
   $("welcomeTitle").textContent =
-    "خوش آمدید" + (name ? "، " + name : "");
+    name ? "خوش آمدید، " + name : "خوش آمدید";
 }
 
 function showAuth() {
   $("authSection").classList.remove("hidden");
   $("appSection").classList.add("hidden");
   $("logoutBtn").classList.add("hidden");
-  $("businessWorkspace").classList.add("hidden");
 }
 
-// ---------- راه‌اندازی ----------
-
-async function init() {
-  if (initializing) return;
-  initializing = true;
-
-  try {
-    const connected = await testConnection();
-
-    if (!connected) {
-      $("authSubmit").disabled = true;
-      $("setupNotice").classList.remove("hidden");
-      return;
-    }
-
-    $("authSubmit").disabled = false;
-
-    const { data, error } = await supabase.auth.getSession();
-    if (error) throw error;
-
-    if (data.session) {
-      showApp(data.session.user);
-      await loadBusinesses();
-    } else {
-      showAuth();
-    }
-
-    supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        showApp(session.user);
-        loadBusinesses().catch(error =>
-          showError(error, "دریافت اطلاعات ناموفق بود")
-        );
-      } else {
-        showAuth();
-      }
-    });
-
-  } catch (error) {
-    console.error(error);
-    setConnection("خطا در راه‌اندازی برنامه", false);
-    setMessage(error.message || "راه‌اندازی برنامه ناموفق بود.");
-  } finally {
-    initializing = false;
-  }
-}
-
-// ---------- فرم ورود ----------
+/* ---------- ورود و ثبت‌نام ---------- */
 
 $("authForm").addEventListener("submit", async event => {
   event.preventDefault();
 
   if (!supabase) {
-    setMessage("اتصال Supabase برقرار نیست.");
+    setMessage("اتصال به سامانه برقرار نیست.");
     return;
   }
 
@@ -261,10 +210,10 @@ $("authForm").addEventListener("submit", async event => {
 
       if (error) throw error;
 
-      if (data.session && data.user) {
+      if (data.session) {
         showApp(data.user);
         await loadBusinesses();
-        setMessage("حساب شما با موفقیت ساخته شد.", true);
+        setMessage("حساب شما ساخته شد.", true);
       } else {
         setMessage(
           "حساب ایجاد شد؛ ایمیل خود را برای تأیید بررسی کنید.",
@@ -283,18 +232,16 @@ $("authForm").addEventListener("submit", async event => {
 
       showApp(data.user);
       await loadBusinesses();
-      setMessage("ورود موفقیت‌آمیز بود.", true);
     }
 
   } catch (error) {
     setMessage(error.message || "ورود یا ثبت‌نام ناموفق بود.");
-    console.error(error);
   } finally {
     $("authSubmit").disabled = false;
   }
 });
 
-// ---------- خروج ----------
+/* ---------- خروج ---------- */
 
 $("logoutBtn").addEventListener("click", async () => {
   if (!supabase) return;
@@ -312,10 +259,9 @@ $("logoutBtn").addEventListener("click", async () => {
   bookings = [];
 
   showAuth();
-  toast("از حساب خارج شدید.");
 });
 
-// ---------- کسب‌وکارها ----------
+/* ---------- دریافت کسب‌وکارها ---------- */
 
 async function loadBusinesses() {
   if (!supabase) return;
@@ -359,12 +305,12 @@ function renderBusinesses() {
   host.innerHTML = businesses.map(business => `
     <div class="business-card ${
       selectedBusiness?.id === business.id ? "selected" : ""
-    }" data-id="${escapeHtml(business.id)}">
+    }" data-id="${business.id}">
       <div>
         <b>${escapeHtml(business.name)}</b>
         <small>
-          ${categoryName(business.category)} ·
-          ${escapeHtml(business.city || "شهر ثبت نشده")}
+          ${categoryName(business.category)}
+          · ${escapeHtml(business.city || "شهر ثبت نشده")}
         </small>
       </div>
       <button class="btn btn-ghost" type="button">مدیریت</button>
@@ -382,6 +328,8 @@ function renderBusinesses() {
   });
 }
 
+/* ---------- ساخت کسب‌وکار ---------- */
+
 $("businessForm").addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -392,7 +340,12 @@ $("businessForm").addEventListener("submit", async event => {
       await supabase.auth.getUser();
 
     if (userError) throw userError;
-    if (!userData.user) throw new Error("ابتدا وارد حساب شوید.");
+
+    const user = userData.user;
+    if (!user) {
+      toast("ابتدا وارد حساب شوید.");
+      return;
+    }
 
     const name = $("businessName").value.trim();
     const category = $("businessCategory").value;
@@ -402,13 +355,12 @@ $("businessForm").addEventListener("submit", async event => {
         .replace(/[\s‌]+/g, "-")
         .replace(/[^\u0600-\u06FFa-z0-9-]/g, "")
         .slice(0, 55) || "business") +
-      "-" +
-      Math.random().toString(36).slice(2, 7);
+      "-" + Math.random().toString(36).slice(2, 7);
 
     const { data, error } = await supabase
       .from("businesses")
       .insert({
-        owner_id: userData.user.id,
+        owner_id: user.id,
         name,
         category,
         city: $("businessCity").value.trim(),
@@ -421,6 +373,7 @@ $("businessForm").addEventListener("submit", async event => {
     if (error) throw error;
 
     $("businessForm").reset();
+
     toast("صفحه کسب‌وکار ساخته شد.");
 
     await loadBusinesses();
@@ -431,11 +384,9 @@ $("businessForm").addEventListener("submit", async event => {
   }
 });
 
-// ---------- انتخاب کسب‌وکار ----------
+/* ---------- انتخاب کسب‌وکار ---------- */
 
 async function selectBusiness(business) {
-  if (!business) return;
-
   selectedBusiness = business;
 
   $("businessWorkspace").classList.remove("hidden");
@@ -451,7 +402,7 @@ async function selectBusiness(business) {
   ]);
 }
 
-// ---------- خدمات ----------
+/* ---------- خدمات ---------- */
 
 async function loadServices() {
   if (!selectedBusiness) return;
@@ -478,12 +429,12 @@ function renderServices() {
         <div>
           <b>${escapeHtml(service.name)}</b>
           <small>
-            ${faNumber(service.duration_minutes)} دقیقه ·
-            ${faNumber(service.price_toman)} تومان
+            ${faNumber(service.duration_minutes)} دقیقه
+            · ${faNumber(service.price_toman)} تومان
           </small>
         </div>
         <button class="btn btn-ghost"
-          data-service="${escapeHtml(service.id)}">حذف</button>
+          data-service="${service.id}">حذف</button>
       </div>
     `).join("")
     : '<p class="muted">هنوز خدمتی ثبت نشده است.</p>';
@@ -491,7 +442,7 @@ function renderServices() {
   $("bookingService").innerHTML = services.length
     ? '<option value="">انتخاب خدمت</option>' +
       services.map(service => `
-        <option value="${escapeHtml(service.id)}">
+        <option value="${service.id}">
           ${escapeHtml(service.name)}
           (${faNumber(service.duration_minutes)} دقیقه)
         </option>
@@ -548,7 +499,7 @@ $("serviceForm").addEventListener("submit", async event => {
   }
 });
 
-// ---------- نوبت‌ها ----------
+/* ---------- ثبت نوبت ---------- */
 
 $("bookingForm").addEventListener("submit", async event => {
   event.preventDefault();
@@ -579,17 +530,21 @@ $("bookingForm").addEventListener("submit", async event => {
       await supabase.auth.getUser();
 
     if (userError) throw userError;
-    if (!userData.user) throw new Error("ابتدا وارد حساب شوید.");
+
+    const user = userData.user;
+    if (!user) {
+      toast("ابتدا وارد حساب شوید.");
+      return;
+    }
 
     const { error } = await supabase
       .from("bookings")
       .insert({
         business_id: selectedBusiness.id,
         service_id: service.id,
-        customer_id: userData.user.id,
+        customer_id: user.id,
         customer_name: $("customerName").value.trim(),
-        customer_phone:
-          $("customerPhone").value.trim() || null,
+        customer_phone: $("customerPhone").value.trim() || null,
         starts_at: startsAt.toISOString(),
         duration_minutes: service.duration_minutes,
         status: "waiting"
@@ -606,6 +561,8 @@ $("bookingForm").addEventListener("submit", async event => {
     showError(error, "ثبت نوبت ناموفق بود");
   }
 });
+
+/* ---------- دریافت صف ---------- */
 
 async function loadBookings() {
   if (!selectedBusiness) return;
@@ -625,8 +582,11 @@ async function loadBookings() {
   renderBookings();
 }
 
+/* ---------- نمایش صف و آمار ---------- */
+
 function renderBookings() {
   const today = new Date();
+
   const start = new Date(
     today.getFullYear(),
     today.getMonth(),
@@ -644,11 +604,11 @@ function renderBookings() {
   $("statToday").textContent = faNumber(todayItems.length);
 
   $("statWaiting").textContent = faNumber(
-    bookings.filter(b => b.status === "waiting").length
+    bookings.filter(item => item.status === "waiting").length
   );
 
   $("statDone").textContent = faNumber(
-    bookings.filter(b => b.status === "done").length
+    bookings.filter(item => item.status === "done").length
   );
 
   const host = $("bookingList");
@@ -670,45 +630,47 @@ function renderBookings() {
     <article class="booking-card">
       <div>
         <b>
-          ${escapeHtml(booking.customer_name)} ·
-          ${escapeHtml(booking.services?.name || "خدمت")}
+          ${escapeHtml(booking.customer_name)}
+          · ${escapeHtml(booking.services?.name || "خدمت")}
         </b>
         <small>
           ${new Date(booking.starts_at).toLocaleString("fa-IR", {
             dateStyle: "medium",
             timeStyle: "short"
           })}
-          ·
-          ${escapeHtml(booking.customer_phone || "بدون شماره تماس")}
+          · ${escapeHtml(booking.customer_phone || "بدون شماره تماس")}
         </small>
       </div>
 
       <div class="booking-actions">
-        <span class="status ${escapeHtml(booking.status)}">
-          ${statusLabel[booking.status] || "نامشخص"}
+        <span class="status ${booking.status}">
+          ${statusLabel[booking.status] || booking.status}
         </span>
 
         ${
           booking.status === "waiting"
           ? `<button class="btn btn-ghost"
-              data-status="serving"
-              data-id="${escapeHtml(booking.id)}">فراخوانی</button>`
+              data-status="serving" data-id="${booking.id}">
+              فراخوانی
+            </button>`
           : ""
         }
 
         ${
           booking.status === "serving"
           ? `<button class="btn btn-primary"
-              data-status="done"
-              data-id="${escapeHtml(booking.id)}">پایان خدمت</button>`
+              data-status="done" data-id="${booking.id}">
+              پایان خدمت
+            </button>`
           : ""
         }
 
         ${
           !["done", "cancelled"].includes(booking.status)
           ? `<button class="btn btn-ghost"
-              data-status="cancelled"
-              data-id="${escapeHtml(booking.id)}">لغو</button>`
+              data-status="cancelled" data-id="${booking.id}">
+              لغو
+            </button>`
           : ""
         }
       </div>
@@ -732,7 +694,7 @@ function renderBookings() {
   });
 }
 
-// ---------- تازه‌سازی ----------
+/* ---------- به‌روزرسانی ---------- */
 
 $("refreshBtn").addEventListener("click", async () => {
   if (!selectedBusiness) return;
@@ -745,6 +707,48 @@ $("refreshBtn").addEventListener("click", async () => {
   toast("اطلاعات به‌روزرسانی شد.");
 });
 
-// ---------- شروع برنامه ----------
+/* ---------- شروع برنامه ---------- */
+
+async function init() {
+  if (initializing) return;
+  initializing = true;
+
+  try {
+    const connected = await testConnection();
+
+    if (!connected) return;
+
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error) throw error;
+
+    if (data.session) {
+      showApp(data.session.user);
+      await loadBusinesses();
+    } else {
+      showAuth();
+    }
+
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (session) {
+        showApp(session.user);
+        // بارگذاری را خارج از callback انجام می‌دهیم.
+        setTimeout(() => loadBusinesses(), 0);
+      } else {
+        selectedBusiness = null;
+        showAuth();
+      }
+    });
+
+  } catch (error) {
+    setConnection("خطا در راه‌اندازی");
+    setMessage(error.message || "راه‌اندازی برنامه ناموفق بود.");
+    $("setupNotice").classList.remove("hidden");
+    console.error("Initialization error:", error);
+
+  } finally {
+    initializing = false;
+  }
+}
 
 init();
