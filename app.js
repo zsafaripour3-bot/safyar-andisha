@@ -1,19 +1,17 @@
 
 /* =====================================================
-   صف‌یار اندیشا | نسخه چندکاربره
+   صف‌یار اندیشا | نسخه چندکاربره تشخیصی
    طراحی و توسعه: زهرا صفری‌پور
    zahra.safaripour
 
-   فقط کلید عمومی sb_publishable_ یا anon مجاز است.
-   هرگز service_role یا sb_secret را در این فایل نگذارید.
+   کلید مجاز: sb_publishable_ یا anon
+   هرگز service_role یا sb_secret استفاده نکنید.
 ===================================================== */
 
 const SUPABASE_URL = "https://gewejsaakoyrolsbssxz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_EgWBSDHJ0vHddLfg9grR9g_cCFrXJ5e";
 
-// ---------- ابزارهای عمومی ----------
-
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 let supabase = null;
 let activeTab = "login";
@@ -30,6 +28,8 @@ const configured =
     SUPABASE_ANON_KEY.startsWith("eyJ")
   ) &&
   SUPABASE_ANON_KEY.length > 30;
+
+// ---------- ابزارهای عمومی ----------
 
 function toast(message) {
   const el = $("toast");
@@ -82,6 +82,64 @@ function showError(error, prefix = "خطا") {
   toast(prefix + ": " + (error?.message || "خطای نامشخص"));
 }
 
+// ---------- تشخیص و آزمایش اتصال ----------
+
+async function testConnection() {
+  if (!configured) {
+    setConnection("کلید عمومی نامعتبر است", false);
+    setMessage("کلید عمومی در app.js را بررسی کنید.");
+    return false;
+  }
+
+  if (!window.supabase?.createClient) {
+    setConnection("کتابخانه Supabase بارگذاری نشد", false);
+    setMessage("اینترنت یا بارگذاری کتابخانه Supabase را بررسی کنید.");
+    return false;
+  }
+
+  try {
+    supabase = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
+
+    setConnection("در حال آزمایش اتصال...", false);
+
+    // درخواست واقعی و فقط‌خواندنی به جدول
+    const { error } = await supabase
+      .from("businesses")
+      .select("id")
+      .limit(1);
+
+    if (error) {
+      console.error("Supabase test error:", error);
+
+      if (error.code === "42P01" || error.code === "PGRST205") {
+        setConnection("جدول businesses پیدا نشد", false);
+        setMessage("جدول businesses یا دسترسی به آن را بررسی کنید.");
+      } else if (error.code === "42501" || error.code === "PGRST301") {
+        setConnection("خطای دسترسی پایگاه داده", false);
+        setMessage("سیاست‌های RLS یا مجوزهای جدول businesses را بررسی کنید.");
+      } else {
+        setConnection("خطا در ارتباط با پایگاه داده", false);
+        setMessage(error.message || "درخواست Supabase ناموفق بود.");
+      }
+
+      return false;
+    }
+
+    setConnection("اتصال به Supabase برقرار است", true);
+    $("setupNotice").classList.add("hidden");
+    return true;
+
+  } catch (error) {
+    console.error("Connection error:", error);
+    setConnection("خطای شبکه یا راه‌اندازی", false);
+    setMessage(error.message || "ارتباط با Supabase ناموفق بود.");
+    return false;
+  }
+}
+
 // ---------- ورود و ثبت‌نام ----------
 
 function setTab(tab) {
@@ -125,47 +183,25 @@ function showAuth() {
   $("businessWorkspace").classList.add("hidden");
 }
 
+// ---------- راه‌اندازی ----------
+
 async function init() {
   if (initializing) return;
   initializing = true;
 
-  if (!configured) {
-    setConnection("نیازمند تنظیم کلید عمومی", false);
-    $("setupNotice").classList.remove("hidden");
-    $("authSubmit").disabled = true;
-
-    setMessage(
-      "کلید عمومی Supabase در app.js معتبر نیست. مقدار واقعی کلید را وارد کنید."
-    );
-
-    initializing = false;
-    return;
-  }
-
-  if (!window.supabase?.createClient) {
-    setConnection("کتابخانه اتصال بارگذاری نشد", false);
-    setMessage(
-      "ارتباط با کتابخانه Supabase برقرار نشد. اینترنت را بررسی کنید."
-    );
-    initializing = false;
-    return;
-  }
-
   try {
-    supabase = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_ANON_KEY
-    );
+    const connected = await testConnection();
 
-    setConnection("در حال بررسی اتصال...", false);
-    $("setupNotice").classList.add("hidden");
+    if (!connected) {
+      $("authSubmit").disabled = true;
+      $("setupNotice").classList.remove("hidden");
+      return;
+    }
+
     $("authSubmit").disabled = false;
 
     const { data, error } = await supabase.auth.getSession();
-
     if (error) throw error;
-
-    setConnection("تنظیمات اولیه انجام شد", true);
 
     if (data.session) {
       showApp(data.session.user);
@@ -186,24 +222,21 @@ async function init() {
     });
 
   } catch (error) {
-    setConnection("خطا در راه‌اندازی اتصال", false);
-    setMessage(
-      "راه‌اندازی Supabase ناموفق بود: " +
-      (error.message || "خطای ناشناخته")
-    );
     console.error(error);
+    setConnection("خطا در راه‌اندازی برنامه", false);
+    setMessage(error.message || "راه‌اندازی برنامه ناموفق بود.");
   } finally {
     initializing = false;
   }
 }
 
-// ---------- ارسال فرم ورود ----------
+// ---------- فرم ورود ----------
 
 $("authForm").addEventListener("submit", async event => {
   event.preventDefault();
 
   if (!supabase) {
-    setMessage("ابتدا اتصال Supabase را تنظیم کنید.");
+    setMessage("اتصال Supabase برقرار نیست.");
     return;
   }
 
@@ -233,7 +266,7 @@ $("authForm").addEventListener("submit", async event => {
         setMessage("حساب شما با موفقیت ساخته شد.", true);
       } else {
         setMessage(
-          "حساب ایجاد شد. ایمیل خود را برای تأیید بررسی کنید.",
+          "حساب ایجاد شد؛ ایمیل خود را برای تأیید بررسی کنید.",
           true
         );
       }
