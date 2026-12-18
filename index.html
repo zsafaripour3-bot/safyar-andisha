@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102a56">
   <title>صف‌یار اندیشا | مدیریت هوشمند نوبت</title>
+
+  <!-- فونت وزیرمتن: CDN جایگزین برای شبکه‌هایی که Google Fonts کند/مسدود است -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -27,6 +33,7 @@
   <main class="shell">
     <section class="hero">
       <div>
+        <!-- برند مستقل: ANDISHA STUDIO حذف شد -->
         <span class="eyebrow">صف‌یار اندیشا</span>
         <h1>نوبت تو، <em>بدون انتظار اضافی.</em></h1>
         <p>نوبت‌دهی و مدیریت صف برای کسب‌وکارهای خدماتی؛ ساده، شفاف و آنلاین.</p>
@@ -55,7 +62,7 @@
           <span class="eyebrow">ورود امن کاربران</span>
           <h2>شروع با صف‌یار</h2>
         </div>
-        <span class="lock">● ورود امن</span>
+        <span id="securityBadge" class="lock">● اتصال امن</span>
       </div>
 
       <div class="auth-tabs">
@@ -286,6 +293,6 @@
   <div id="toast" class="toast" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261218-5"></script>
+  <script src="./app.js?v=20261218-6"></script>
 </body>
 </html>
