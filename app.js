@@ -1,5 +1,5 @@
 /* =====================================================
-   صف‌یار اندیشا | app.js | نسخه ۶
+   صف‌یار اندیشا | app.js | نسخه ۷
    طراحی و توسعه: زهرا صفری‌پور
    zahra.safaripour
    ===================================================== */
@@ -7,12 +7,23 @@
 const SUPABASE_URL = "https://gewejsaakoyrolsbssxz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_EgWBSDHJ0vHddLfg9grR9g_cCFrXJ5e";
 
-const FALLBACK_CDN_URLS = [
-  "https://unpkg.com/@supabase/supabase-js@2",
+const SUPABASE_SCRIPT_URLS = [
+  "./supabase.js",
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
 ];
 
 const $ = (id) => document.getElementById(id);
+
+function on(id, event, handler) {
+  const el = $(id);
+  if (el) {
+    el.addEventListener(event, handler);
+  } else {
+    console.warn("عنصر یافت نشد:", id);
+  }
+}
 
 let supabase = null;
 let activeTab = "login";
@@ -66,7 +77,6 @@ function setConnection(message, state = "offline") {
   el.classList.add(state);
 }
 
-/* هماهنگی نشانگر امنیتی با وضعیت اتصال */
 function setSecurityBadge(connected) {
   const badge = $("securityBadge");
   if (!badge) return;
@@ -162,46 +172,77 @@ function showError(error, prefix = "خطا") {
   toast(prefix + ": " + friendlyError(error));
 }
 
-/* ---------- بارگذاری کتابخانه Supabase ---------- */
+/* ---------- بارگذاری پویای کتابخانه Supabase ---------- */
 
-async function waitForSupabase(timeout = 5000) {
-  const started = Date.now();
+function loadScriptWithTimeout(url, timeout = 8000) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = url;
+    script.async = true;
 
-  while (Date.now() - started < timeout) {
-    if (window.supabase?.createClient) return true;
-    await new Promise((resolve) => setTimeout(resolve, 150));
-  }
+    let done = false;
 
-  return false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      script.remove();
+      reject(new Error("تایم‌اوت بارگذاری: " + url));
+    }, timeout);
+
+    script.onload = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+
+      if (window.supabase?.createClient) {
+        resolve(true);
+      } else {
+        reject(new Error("کتابخانه Supabase پس از بارگذاری تعریف نشد: " + url));
+      }
+    };
+
+    script.onerror = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      script.remove();
+      reject(new Error("خطا در بارگذاری: " + url));
+    };
+
+    document.head.appendChild(script);
+  });
 }
 
-async function loadSupabaseFallback() {
-  for (const url of FALLBACK_CDN_URLS) {
-    try {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = url;
-        script.async = true;
-        script.onload = resolve;
-        script.onerror = () => reject(new Error("CDN load failed"));
-        document.head.appendChild(script);
-      });
+async function ensureSupabaseLibrary() {
+  if (window.supabase?.createClient) return true;
 
-      if (await waitForSupabase(3000)) return true;
+  for (const url of SUPABASE_SCRIPT_URLS) {
+    try {
+      setConnection("در حال بارگذاری کتابخانه…", "checking");
+      console.info("تلاش برای بارگذاری Supabase از:", url);
+      await loadScriptWithTimeout(url, 8000);
+      console.info("کتابخانه Supabase بارگذاری شد:", url);
+      return true;
     } catch (error) {
-      console.warn("Supabase CDN fallback failed:", url, error);
+      console.warn("بارگذاری از این آدرس ناموفق بود:", url, error.message);
     }
   }
 
   return false;
 }
 
-async function ensureSupabaseLibrary() {
-  if (await waitForSupabase(1500)) return true;
-  return loadSupabaseFallback();
-}
-
 /* ---------- آزمایش اتصال واقعی ---------- */
+
+async function fetchWithTimeout(url, options, timeout = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function testConnection() {
   if (!configured) {
@@ -209,11 +250,13 @@ async function testConnection() {
     setSecurityBadge(false);
     setMessage("آدرس یا کلید عمومی Supabase درست تنظیم نشده است.");
     showSetupNotice("آدرس یا کلید عمومی Supabase در فایل app.js درست تنظیم نشده است.");
-    $("authSubmit").disabled = true;
+    const submit = $("authSubmit");
+    if (submit) submit.disabled = true;
     return false;
   }
 
   setConnection("در حال بررسی اتصال…", "checking");
+  setSecurityBadge(false);
 
   const libraryReady = await ensureSupabaseLibrary();
 
@@ -222,15 +265,22 @@ async function testConnection() {
     setSecurityBadge(false);
     setMessage("کتابخانه Supabase بارگذاری نشد. اتصال اینترنت را بررسی کنید.");
     showSetupNotice("کتابخانه Supabase بارگذاری نشد. ممکن است CDN در شبکه شما مسدود باشد.");
-    $("authSubmit").disabled = true;
+    const submit = $("authSubmit");
+    if (submit) submit.disabled = true;
     return false;
   }
 
   try {
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
-      headers: { apikey: SUPABASE_ANON_KEY },
-      cache: "no-store"
-    });
+    setConnection("در حال بررسی اتصال…", "checking");
+
+    const response = await fetchWithTimeout(
+      `${SUPABASE_URL}/auth/v1/settings`,
+      {
+        headers: { apikey: SUPABASE_ANON_KEY },
+        cache: "no-store"
+      },
+      10000
+    );
 
     if (!response.ok) {
       throw new Error(`پاسخ نامعتبر از Supabase (${response.status})`);
@@ -250,14 +300,16 @@ async function testConnection() {
     setConnection("اتصال به Supabase برقرار است", "online");
     setSecurityBadge(true);
     hideSetupNotice();
-    $("authSubmit").disabled = false;
+    const submit = $("authSubmit");
+    if (submit) submit.disabled = false;
     return true;
   } catch (error) {
     setConnection("خطا در اتصال", "offline");
     setSecurityBadge(false);
     setMessage("اتصال برقرار نشد: " + friendlyError(error));
     showSetupNotice("اتصال به Supabase برقرار نشد. آدرس، کلید عمومی و اینترنت را بررسی کنید.");
-    $("authSubmit").disabled = true;
+    const submit = $("authSubmit");
+    if (submit) submit.disabled = true;
     console.error("Supabase connection:", error);
     return false;
   }
@@ -272,9 +324,14 @@ function setTab(tab) {
     button.classList.toggle("active", button.dataset.tab === tab);
   });
 
-  $("nameField").classList.toggle("hidden", tab !== "signup");
-  $("authSubmit").textContent = tab === "signup" ? "ساخت حساب" : "ورود به حساب";
-  $("password").autocomplete = tab === "signup" ? "new-password" : "current-password";
+  const nameField = $("nameField");
+  if (nameField) nameField.classList.toggle("hidden", tab !== "signup");
+
+  const submit = $("authSubmit");
+  if (submit) submit.textContent = tab === "signup" ? "ساخت حساب" : "ورود به حساب";
+
+  const password = $("password");
+  if (password) password.autocomplete = tab === "signup" ? "new-password" : "current-password";
 
   setMessage("");
 }
@@ -288,22 +345,36 @@ document.querySelectorAll(".tab").forEach((button) => {
 function showApp(user) {
   currentUser = user;
 
-  $("authSection").classList.add("hidden");
-  $("appSection").classList.remove("hidden");
-  $("logoutBtn").classList.remove("hidden");
+  const authSection = $("authSection");
+  if (authSection) authSection.classList.add("hidden");
 
-  $("userEmail").textContent = user.email || "کاربر صف‌یار";
+  const appSection = $("appSection");
+  if (appSection) appSection.classList.remove("hidden");
 
-  const name = user.user_metadata?.full_name || "";
-  $("welcomeTitle").textContent = name ? "خوش آمدید، " + name : "خوش آمدید";
+  const logoutBtn = $("logoutBtn");
+  if (logoutBtn) logoutBtn.classList.remove("hidden");
+
+  const userEmail = $("userEmail");
+  if (userEmail) userEmail.textContent = user.email || "کاربر صف‌یار";
+
+  const welcomeTitle = $("welcomeTitle");
+  if (welcomeTitle) {
+    const name = user.user_metadata?.full_name || "";
+    welcomeTitle.textContent = name ? "خوش آمدید، " + name : "خوش آمدید";
+  }
 }
 
 function showAuth() {
   currentUser = null;
 
-  $("authSection").classList.remove("hidden");
-  $("appSection").classList.add("hidden");
-  $("logoutBtn").classList.add("hidden");
+  const authSection = $("authSection");
+  if (authSection) authSection.classList.remove("hidden");
+
+  const appSection = $("appSection");
+  if (appSection) appSection.classList.add("hidden");
+
+  const logoutBtn = $("logoutBtn");
+  if (logoutBtn) logoutBtn.classList.add("hidden");
 }
 
 function clearWorkspace() {
@@ -332,7 +403,7 @@ function clearWorkspace() {
 
 /* ---------- ورود و ثبت‌نام ---------- */
 
-$("authForm").addEventListener("submit", async (event) => {
+on("authForm", "submit", async (event) => {
   event.preventDefault();
 
   if (!supabase) {
@@ -340,15 +411,17 @@ $("authForm").addEventListener("submit", async (event) => {
     return;
   }
 
-  const email = $("email").value.trim();
-  const password = $("password").value;
+  const email = $("email")?.value.trim() || "";
+  const password = $("password")?.value || "";
 
-  $("authSubmit").disabled = true;
+  const submit = $("authSubmit");
+  if (submit) submit.disabled = true;
+
   setMessage("در حال بررسی اطلاعات…", true);
 
   try {
     if (activeTab === "signup") {
-      const fullName = $("fullName").value.trim();
+      const fullName = $("fullName")?.value.trim() || "";
 
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -363,10 +436,7 @@ $("authForm").addEventListener("submit", async (event) => {
         await loadBusinesses();
         setMessage("حساب شما ساخته شد.", true);
       } else {
-        setMessage(
-          "حساب ایجاد شد؛ برای ورود، ایمیل خود را تأیید کنید.",
-          true
-        );
+        setMessage("حساب ایجاد شد؛ برای ورود، ایمیل خود را تأیید کنید.", true);
       }
     } else {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -382,13 +452,13 @@ $("authForm").addEventListener("submit", async (event) => {
   } catch (error) {
     setMessage(friendlyError(error, "ورود یا ثبت‌نام ناموفق بود."));
   } finally {
-    $("authSubmit").disabled = false;
+    if (submit) submit.disabled = false;
   }
 });
 
 /* ---------- خروج ---------- */
 
-$("logoutBtn").addEventListener("click", async () => {
+on("logoutBtn", "click", async () => {
   if (!supabase) return;
 
   const { error } = await supabase.auth.signOut();
@@ -451,13 +521,15 @@ async function loadBusinesses() {
       await selectBusiness(current);
     } else {
       selectedBusiness = null;
-      $("businessWorkspace").classList.add("hidden");
+      const workspace = $("businessWorkspace");
+      if (workspace) workspace.classList.add("hidden");
     }
   }
 }
 
 function renderBusinesses() {
   const host = $("businessList");
+  if (!host) return;
 
   if (!businesses.length) {
     host.innerHTML =
@@ -493,7 +565,7 @@ function renderBusinesses() {
 
 /* ---------- ساخت کسب‌وکار ---------- */
 
-$("businessForm").addEventListener("submit", async (event) => {
+on("businessForm", "submit", async (event) => {
   event.preventDefault();
 
   if (!supabase) return;
@@ -510,8 +582,8 @@ $("businessForm").addEventListener("submit", async (event) => {
       return;
     }
 
-    const name = $("businessName").value.trim();
-    const category = $("businessCategory").value;
+    const name = $("businessName")?.value.trim() || "";
+    const category = $("businessCategory")?.value || "services";
 
     const slug =
       (name.toLowerCase()
@@ -526,8 +598,8 @@ $("businessForm").addEventListener("submit", async (event) => {
         owner_id: user.id,
         name,
         category,
-        city: $("businessCity").value.trim(),
-        description: $("businessDescription").value.trim(),
+        city: $("businessCity")?.value.trim() || "",
+        description: $("businessDescription")?.value.trim() || "",
         slug
       })
       .select()
@@ -535,7 +607,7 @@ $("businessForm").addEventListener("submit", async (event) => {
 
     if (error) throw error;
 
-    $("businessForm").reset();
+    $("businessForm")?.reset();
 
     toast("صفحه کسب‌وکار ساخته شد.");
 
@@ -556,9 +628,14 @@ async function selectBusiness(business) {
 
   selectedBusiness = business;
 
-  $("businessWorkspace").classList.remove("hidden");
-  $("selectedBusinessTitle").textContent = business.name;
-  $("businessCategoryBadge").textContent = categoryName(business.category);
+  const workspace = $("businessWorkspace");
+  if (workspace) workspace.classList.remove("hidden");
+
+  const title = $("selectedBusinessTitle");
+  if (title) title.textContent = business.name;
+
+  const badge = $("businessCategoryBadge");
+  if (badge) badge.textContent = categoryName(business.category);
 
   renderBusinesses();
 
@@ -571,7 +648,7 @@ async function selectBusiness(business) {
 /* ---------- خدمات ---------- */
 
 async function loadServices() {
-  if (!selectedBusiness) return;
+  if (!selectedBusiness || !supabase) return;
 
   const { data, error } = await supabase
     .from("services")
@@ -589,7 +666,10 @@ async function loadServices() {
 }
 
 function renderServices() {
-  $("serviceList").innerHTML = services.length
+  const serviceList = $("serviceList");
+  if (!serviceList) return;
+
+  serviceList.innerHTML = services.length
     ? services.map((service) => `
       <div class="list-item">
         <div>
@@ -605,17 +685,20 @@ function renderServices() {
     `).join("")
     : '<p class="muted">هنوز خدمتی ثبت نشده است.</p>';
 
-  $("bookingService").innerHTML = services.length
-    ? '<option value="">انتخاب خدمت</option>' +
-      services.map((service) => `
-        <option value="${service.id}">
-          ${escapeHtml(service.name)}
-          (${faNumber(service.duration_minutes)} دقیقه)
-        </option>
-      `).join("")
-    : '<option value="">ابتدا خدمت بسازید</option>';
+  const bookingService = $("bookingService");
+  if (bookingService) {
+    bookingService.innerHTML = services.length
+      ? '<option value="">انتخاب خدمت</option>' +
+        services.map((service) => `
+          <option value="${service.id}">
+            ${escapeHtml(service.name)}
+            (${faNumber(service.duration_minutes)} دقیقه)
+          </option>
+        `).join("")
+      : '<option value="">ابتدا خدمت بسازید</option>';
+  }
 
-  $("serviceList").querySelectorAll("[data-service]").forEach((button) => {
+  serviceList.querySelectorAll("[data-service]").forEach((button) => {
     button.addEventListener("click", async () => {
       if (!confirm("این خدمت حذف شود؟")) return;
 
@@ -634,17 +717,17 @@ function renderServices() {
   });
 }
 
-$("serviceForm").addEventListener("submit", async (event) => {
+on("serviceForm", "submit", async (event) => {
   event.preventDefault();
 
-  if (!selectedBusiness) return;
+  if (!selectedBusiness || !supabase) return;
 
   try {
     const payload = {
       business_id: selectedBusiness.id,
-      name: $("serviceName").value.trim(),
-      duration_minutes: Number($("serviceDuration").value),
-      price_toman: Number($("servicePrice").value || 0)
+      name: $("serviceName")?.value.trim() || "",
+      duration_minutes: Number($("serviceDuration")?.value || 0),
+      price_toman: Number($("servicePrice")?.value || 0)
     };
 
     const { error } = await supabase
@@ -653,9 +736,13 @@ $("serviceForm").addEventListener("submit", async (event) => {
 
     if (error) throw error;
 
-    $("serviceForm").reset();
-    $("serviceDuration").value = 30;
-    $("servicePrice").value = 0;
+    $("serviceForm")?.reset();
+
+    const duration = $("serviceDuration");
+    if (duration) duration.value = 30;
+
+    const price = $("servicePrice");
+    if (price) price.value = 0;
 
     toast("خدمت ثبت شد.");
     await loadServices();
@@ -680,14 +767,14 @@ function hasOverlap(start, durationMinutes) {
   });
 }
 
-$("bookingForm").addEventListener("submit", async (event) => {
+on("bookingForm", "submit", async (event) => {
   event.preventDefault();
 
-  if (!selectedBusiness) return;
+  if (!selectedBusiness || !supabase) return;
 
   try {
     const service = services.find(
-      (item) => item.id === $("bookingService").value
+      (item) => item.id === $("bookingService")?.value
     );
 
     if (!service) {
@@ -695,7 +782,7 @@ $("bookingForm").addEventListener("submit", async (event) => {
       return;
     }
 
-    const startsAt = new Date($("bookingTime").value);
+    const startsAt = new Date($("bookingTime")?.value || "");
 
     if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) {
       toast("تاریخ و ساعت معتبر و آینده انتخاب کنید.");
@@ -724,8 +811,8 @@ $("bookingForm").addEventListener("submit", async (event) => {
         business_id: selectedBusiness.id,
         service_id: service.id,
         customer_id: user.id,
-        customer_name: $("customerName").value.trim(),
-        customer_phone: $("customerPhone").value.trim() || null,
+        customer_name: $("customerName")?.value.trim() || "",
+        customer_phone: $("customerPhone")?.value.trim() || null,
         starts_at: startsAt.toISOString(),
         duration_minutes: service.duration_minutes,
         status: "waiting"
@@ -733,7 +820,7 @@ $("bookingForm").addEventListener("submit", async (event) => {
 
     if (error) throw error;
 
-    $("bookingForm").reset();
+    $("bookingForm")?.reset();
 
     toast("نوبت ثبت شد.");
     await loadBookings();
@@ -745,7 +832,7 @@ $("bookingForm").addEventListener("submit", async (event) => {
 /* ---------- دریافت صف ---------- */
 
 async function loadBookings() {
-  if (!selectedBusiness) return;
+  if (!selectedBusiness || !supabase) return;
 
   const { data, error } = await supabase
     .from("bookings")
@@ -789,15 +876,25 @@ function renderBookings() {
     return date >= start && date < end;
   });
 
-  $("statToday").textContent = faNumber(todayItems.length);
-  $("statWaiting").textContent = faNumber(
-    bookings.filter((item) => item.status === "waiting").length
-  );
-  $("statDone").textContent = faNumber(
-    bookings.filter((item) => item.status === "done").length
-  );
+  const statToday = $("statToday");
+  if (statToday) statToday.textContent = faNumber(todayItems.length);
+
+  const statWaiting = $("statWaiting");
+  if (statWaiting) {
+    statWaiting.textContent = faNumber(
+      bookings.filter((item) => item.status === "waiting").length
+    );
+  }
+
+  const statDone = $("statDone");
+  if (statDone) {
+    statDone.textContent = faNumber(
+      bookings.filter((item) => item.status === "done").length
+    );
+  }
 
   const host = $("bookingList");
+  if (!host) return;
 
   if (!bookings.length) {
     host.innerHTML = '<p class="muted">هنوز نوبتی ثبت نشده است.</p>';
@@ -881,7 +978,7 @@ function renderBookings() {
 
 /* ---------- به‌روزرسانی ---------- */
 
-$("refreshBtn").addEventListener("click", async () => {
+on("refreshBtn", "click", async () => {
   if (!selectedBusiness) return;
 
   await Promise.all([
@@ -940,4 +1037,8 @@ async function init() {
   }
 }
 
-init();
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
