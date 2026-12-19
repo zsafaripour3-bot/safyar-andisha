@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#102a56">
   <title>صف‌یار اندیشا | مدیریت هوشمند نوبت</title>
 
-  <!-- فونت وزیرمتن: CDN جایگزین برای شبکه‌هایی که Google Fonts کند/مسدود است -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet"
         href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
@@ -33,7 +32,6 @@
   <main class="shell">
     <section class="hero">
       <div>
-        <!-- برند مستقل: ANDISHA STUDIO حذف شد -->
         <span class="eyebrow">صف‌یار اندیشا</span>
         <h1>نوبت تو، <em>بدون انتظار اضافی.</em></h1>
         <p>نوبت‌دهی و مدیریت صف برای کسب‌وکارهای خدماتی؛ ساده، شفاف و آنلاین.</p>
@@ -62,7 +60,7 @@
           <span class="eyebrow">ورود امن کاربران</span>
           <h2>شروع با صف‌یار</h2>
         </div>
-        <span id="securityBadge" class="lock">● اتصال امن</span>
+        <span id="securityBadge" class="lock offline">● در انتظار بررسی اتصال</span>
       </div>
 
       <div class="auth-tabs">
@@ -292,6 +290,39 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
- <script src="./app.js?v=20261219-1"></script></body>
+  <!-- نمایشگر خطاهای جاوااسکریپت برای دیباگ روی موبایل -->
+  <script>
+    window.addEventListener("error", function (e) {
+      var el = document.getElementById("connection");
+      if (el) {
+        el.textContent = "خطای اسکریپت: " + (e.message || "نامشخص");
+        el.className = "connection offline";
+      }
+      var n = document.getElementById("setupNotice");
+      var t = document.getElementById("setupNoticeText");
+      if (n) n.classList.remove("hidden");
+      if (t) {
+        t.textContent =
+          "خطای جاوااسکریپت: " + (e.message || "نامشخص") +
+          (e.filename ? " | " + e.filename : "") +
+          (e.lineno ? " : " + e.lineno : "");
+      }
+    });
+    window.addEventListener("unhandledrejection", function (e) {
+      var msg = e.reason && e.reason.message ? e.reason.message : String(e.reason);
+      var el = document.getElementById("connection");
+      if (el) {
+        el.textContent = "خطای Promise: " + msg;
+        el.className = "connection offline";
+      }
+      var n = document.getElementById("setupNotice");
+      var t = document.getElementById("setupNoticeText");
+      if (n) n.classList.remove("hidden");
+      if (t) t.textContent = "خطای Promise: " + msg;
+    });
+  </script>
+
+  <!-- Supabase CDN حذف شد؛ در app.js به صورت پویا و با چند CDN جایگزین لود می‌شود -->
+  <script src="./app.js?v=20261219-7" defer></script>
+</body>
 </html>
