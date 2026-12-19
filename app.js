@@ -1,3 +1,4 @@
+
 /* =====================================================
    صف‌یار اندیشا | app.js | نسخه ۷
    طراحی و توسعه: زهرا صفری‌پور
@@ -9,9 +10,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_EgWBSDHJ0vHddLfg9grR9g_cCFrXJ5e";
 
 const SUPABASE_SCRIPT_URLS = [
   "./supabase.js",
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
-  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js",
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+  "https://unpkg.com/@supabase/supabase-js@2"
 ];
 
 const $ = (id) => document.getElementById(id);
