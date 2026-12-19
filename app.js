@@ -1,6 +1,6 @@
 
 /* =====================================================
-   صف‌یار اندیشا | app.js | نسخه ۸
+   صف‌یار اندیشا | app.js | نسخه ۹
    طراحی و توسعه: زهرا صفری‌پور
    zahra.safaripour
    ===================================================== */
@@ -14,12 +14,11 @@ const SUPABASE_SCRIPT_URLS = [
   "https://unpkg.com/@supabase/supabase-js@2"
 ];
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 function on(id, event, handler) {
   const el = $(id);
   if (el) el.addEventListener(event, handler);
-  else console.warn("عنصر یافت نشد:", id);
 }
 
 let supabaseClient = null;
@@ -38,6 +37,8 @@ const configured =
     SUPABASE_ANON_KEY.startsWith("eyJ")
   ) &&
   SUPABASE_ANON_KEY.length > 30;
+
+/* ---------- ابزارهای عمومی ---------- */
 
 function toast(message) {
   const el = $("toast");
@@ -69,28 +70,23 @@ function setConnection(message, state = "offline") {
 function setSecurityBadge(connected) {
   const badge = $("securityBadge");
   if (!badge) return;
-  if (connected) {
-    badge.textContent = "● اتصال امن";
-    badge.classList.remove("offline");
-  } else {
-    badge.textContent = "● نیازمند بررسی اتصال";
-    badge.classList.add("offline");
-  }
+  badge.textContent = connected
+    ? "● اتصال امن"
+    : "● نیازمند بررسی اتصال";
+  badge.classList.toggle("offline", !connected);
 }
 
 function showSetupNotice(message) {
   const notice = $("setupNotice");
   if (!notice) return;
-  if (message) {
-    const text = $("setupNoticeText");
-    if (text) text.textContent = message;
+  if (message && $("setupNoticeText")) {
+    $("setupNoticeText").textContent = message;
   }
   notice.classList.remove("hidden");
 }
 
 function hideSetupNotice() {
-  const notice = $("setupNotice");
-  if (notice) notice.classList.add("hidden");
+  $("setupNotice")?.classList.add("hidden");
 }
 
 const HTML_ESCAPES = {
@@ -102,7 +98,10 @@ const HTML_ESCAPES = {
 };
 
 function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    char => HTML_ESCAPES[char]
+  );
 }
 
 function categoryName(value) {
@@ -127,7 +126,6 @@ function friendlyError(error, fallback = "خطای نامشخص") {
     return "دسترسی شما به این عملیات مجاز نیست.";
   if (code === "PGRST301" || /JWT expired/i.test(message))
     return "نشست شما منقضی شده است؛ دوباره وارد شوید.";
-
   if (/Invalid login credentials/i.test(message))
     return "ایمیل یا گذرواژه نادرست است.";
   if (/Email not confirmed/i.test(message))
@@ -149,7 +147,7 @@ function showError(error, prefix = "خطا") {
   toast(prefix + ": " + friendlyError(error));
 }
 
-/* ---------- بارگذاری کتابخانه Supabase ---------- */
+/* ---------- بارگذاری Supabase ---------- */
 
 function loadScriptWithTimeout(url, timeout = 8000) {
   return new Promise((resolve, reject) => {
@@ -174,7 +172,7 @@ function loadScriptWithTimeout(url, timeout = 8000) {
       if (window.supabase?.createClient) {
         resolve(true);
       } else {
-        reject(new Error("کتابخانه Supabase پس از بارگذاری تعریف نشد: " + url));
+        reject(new Error("کتابخانه Supabase تعریف نشد."));
       }
     };
 
@@ -196,9 +194,7 @@ async function ensureSupabaseLibrary() {
   for (const url of SUPABASE_SCRIPT_URLS) {
     try {
       setConnection("در حال بارگذاری کتابخانه…", "checking");
-      console.info("تلاش برای بارگذاری Supabase از:", url);
-      await loadScriptWithTimeout(url, 8000);
-      console.info("کتابخانه Supabase بارگذاری شد:", url);
+      await loadScriptWithTimeout(url);
       return true;
     } catch (error) {
       console.warn("بارگذاری ناموفق:", url, error.message);
@@ -208,14 +204,15 @@ async function ensureSupabaseLibrary() {
   return false;
 }
 
-/* ---------- آزمایش اتصال ---------- */
-
 async function fetchWithTimeout(url, options, timeout = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
 
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
   } finally {
     clearTimeout(timer);
   }
@@ -226,9 +223,8 @@ async function testConnection() {
     setConnection("کلید عمومی نامعتبر است", "offline");
     setSecurityBadge(false);
     setMessage("آدرس یا کلید عمومی Supabase درست تنظیم نشده است.");
-    showSetupNotice("آدرس یا کلید عمومی Supabase در فایل app.js درست تنظیم نشده است.");
-    const submit = $("authSubmit");
-    if (submit) submit.disabled = true;
+    showSetupNotice("آدرس یا کلید عمومی Supabase در app.js درست تنظیم نشده است.");
+    if ($("authSubmit")) $("authSubmit").disabled = true;
     return false;
   }
 
@@ -240,23 +236,19 @@ async function testConnection() {
   if (!libraryReady) {
     setConnection("کتابخانه بارگذاری نشد", "offline");
     setSecurityBadge(false);
-    setMessage("کتابخانه Supabase بارگذاری نشد. اتصال اینترنت را بررسی کنید.");
-    showSetupNotice("کتابخانه Supabase بارگذاری نشد. ممکن است CDN در شبکه شما مسدود باشد.");
-    const submit = $("authSubmit");
-    if (submit) submit.disabled = true;
+    setMessage("کتابخانه Supabase بارگذاری نشد. اینترنت را بررسی کنید.");
+    showSetupNotice("کتابخانه Supabase بارگذاری نشد. اتصال اینترنت را بررسی کنید.");
+    if ($("authSubmit")) $("authSubmit").disabled = true;
     return false;
   }
 
   try {
-    setConnection("در حال بررسی اتصال…", "checking");
-
     const response = await fetchWithTimeout(
       `${SUPABASE_URL}/auth/v1/settings`,
       {
         headers: { apikey: SUPABASE_ANON_KEY },
         cache: "no-store"
-      },
-      10000
+      }
     );
 
     if (!response.ok) {
@@ -282,8 +274,7 @@ async function testConnection() {
     setSecurityBadge(true);
     hideSetupNotice();
 
-    const submit = $("authSubmit");
-    if (submit) submit.disabled = false;
+    if ($("authSubmit")) $("authSubmit").disabled = false;
     return true;
 
   } catch (error) {
@@ -291,10 +282,7 @@ async function testConnection() {
     setSecurityBadge(false);
     setMessage("اتصال برقرار نشد: " + friendlyError(error));
     showSetupNotice("اتصال به Supabase برقرار نشد. آدرس، کلید عمومی و اینترنت را بررسی کنید.");
-
-    const submit = $("authSubmit");
-    if (submit) submit.disabled = true;
-
+    if ($("authSubmit")) $("authSubmit").disabled = true;
     console.error("Supabase connection:", error);
     return false;
   }
@@ -305,24 +293,26 @@ async function testConnection() {
 function setTab(tab) {
   activeTab = tab;
 
-  document.querySelectorAll(".tab").forEach((button) => {
+  document.querySelectorAll(".tab").forEach(button => {
     button.classList.toggle("active", button.dataset.tab === tab);
   });
 
-  const nameField = $("nameField");
-  if (nameField) nameField.classList.toggle("hidden", tab !== "signup");
+  $("nameField")?.classList.toggle("hidden", tab !== "signup");
 
-  const submit = $("authSubmit");
-  if (submit) submit.textContent = tab === "signup" ? "ساخت حساب" : "ورود به حساب";
+  if ($("authSubmit")) {
+    $("authSubmit").textContent =
+      tab === "signup" ? "ساخت حساب" : "ورود به حساب";
+  }
 
-  const password = $("password");
-  if (password)
-    password.autocomplete = tab === "signup" ? "new-password" : "current-password";
+  if ($("password")) {
+    $("password").autocomplete =
+      tab === "signup" ? "new-password" : "current-password";
+  }
 
   setMessage("");
 }
 
-document.querySelectorAll(".tab").forEach((button) => {
+document.querySelectorAll(".tab").forEach(button => {
   button.addEventListener("click", () => setTab(button.dataset.tab));
 });
 
@@ -331,64 +321,48 @@ document.querySelectorAll(".tab").forEach((button) => {
 function showApp(user) {
   currentUser = user;
 
-  const authSection = $("authSection");
-  if (authSection) authSection.classList.add("hidden");
+  $("authSection")?.classList.add("hidden");
+  $("appSection")?.classList.remove("hidden");
+  $("logoutBtn")?.classList.remove("hidden");
 
-  const appSection = $("appSection");
-  if (appSection) appSection.classList.remove("hidden");
+  if ($("userEmail")) {
+    $("userEmail").textContent = user.email || "کاربر صف‌یار";
+  }
 
-  const logoutBtn = $("logoutBtn");
-  if (logoutBtn) logoutBtn.classList.remove("hidden");
-
-  const userEmail = $("userEmail");
-  if (userEmail) userEmail.textContent = user.email || "کاربر صف‌یار";
-
-  const welcomeTitle = $("welcomeTitle");
-  if (welcomeTitle) {
+  if ($("welcomeTitle")) {
     const name = user.user_metadata?.full_name || "";
-    welcomeTitle.textContent = name ? "خوش آمدید، " + name : "خوش آمدید";
+    $("welcomeTitle").textContent =
+      name ? "خوش آمدید، " + name : "خوش آمدید";
   }
 }
 
 function showAuth() {
   currentUser = null;
-
-  const authSection = $("authSection");
-  if (authSection) authSection.classList.remove("hidden");
-
-  const appSection = $("appSection");
-  if (appSection) appSection.classList.add("hidden");
-
-  const logoutBtn = $("logoutBtn");
-  if (logoutBtn) logoutBtn.classList.add("hidden");
+  $("authSection")?.classList.remove("hidden");
+  $("appSection")?.classList.add("hidden");
+  $("logoutBtn")?.classList.add("hidden");
 }
 
 function clearWorkspace() {
-  const workspace = $("businessWorkspace");
-  if (workspace) workspace.classList.add("hidden");
+  $("businessWorkspace")?.classList.add("hidden");
 
-  const businessList = $("businessList");
-  if (businessList) businessList.innerHTML = "";
+  if ($("businessList")) $("businessList").innerHTML = "";
+  if ($("serviceList")) $("serviceList").innerHTML = "";
+  if ($("bookingList")) $("bookingList").innerHTML = "";
 
-  const serviceList = $("serviceList");
-  if (serviceList) serviceList.innerHTML = "";
+  if ($("bookingService")) {
+    $("bookingService").innerHTML =
+      '<option value="">ابتدا خدمت بسازید</option>';
+  }
 
-  const bookingList = $("bookingList");
-  if (bookingList) bookingList.innerHTML = "";
-
-  const bookingService = $("bookingService");
-  if (bookingService)
-    bookingService.innerHTML = '<option value="">ابتدا خدمت بسازید</option>';
-
-  ["statToday", "statWaiting", "statDone"].forEach((id) => {
-    const el = $(id);
-    if (el) el.textContent = "۰";
+  ["statToday", "statWaiting", "statDone"].forEach(id => {
+    if ($(id)) $(id).textContent = "۰";
   });
 }
 
 /* ---------- ورود و ثبت‌نام ---------- */
 
-on("authForm", "submit", async (event) => {
+on("authForm", "submit", async event => {
   event.preventDefault();
 
   if (!supabaseClient) {
@@ -398,10 +372,9 @@ on("authForm", "submit", async (event) => {
 
   const email = $("email")?.value.trim() || "";
   const password = $("password")?.value || "";
-
   const submit = $("authSubmit");
-  if (submit) submit.disabled = true;
 
+  if (submit) submit.disabled = true;
   setMessage("در حال بررسی اطلاعات…", true);
 
   try {
@@ -425,10 +398,11 @@ on("authForm", "submit", async (event) => {
       }
 
     } else {
-      const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email,
-        password
-      });
+      const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
+          email,
+          password
+        });
 
       if (error) throw error;
 
@@ -502,15 +476,14 @@ async function loadBusinesses() {
 
   if (selectedBusiness) {
     const current = businesses.find(
-      (business) => business.id === selectedBusiness.id
+      business => business.id === selectedBusiness.id
     );
 
     if (current) {
       await selectBusiness(current);
     } else {
       selectedBusiness = null;
-      const workspace = $("businessWorkspace");
-      if (workspace) workspace.classList.add("hidden");
+      $("businessWorkspace")?.classList.add("hidden");
     }
   }
 }
@@ -525,7 +498,7 @@ function renderBusinesses() {
     return;
   }
 
-  host.innerHTML = businesses.map((business) => `
+  host.innerHTML = businesses.map(business => `
     <div class="business-card ${
       selectedBusiness?.id === business.id ? "selected" : ""
     }" data-id="${business.id}">
@@ -540,10 +513,10 @@ function renderBusinesses() {
     </div>
   `).join("");
 
-  host.querySelectorAll(".business-card").forEach((element) => {
+  host.querySelectorAll(".business-card").forEach(element => {
     element.addEventListener("click", () => {
       const business = businesses.find(
-        (item) => item.id === element.dataset.id
+        item => item.id === element.dataset.id
       );
       if (business) selectBusiness(business);
     });
@@ -552,9 +525,8 @@ function renderBusinesses() {
 
 /* ---------- ساخت کسب‌وکار ---------- */
 
-on("businessForm", "submit", async (event) => {
+on("businessForm", "submit", async event => {
   event.preventDefault();
-
   if (!supabaseClient) return;
 
   try {
@@ -564,7 +536,6 @@ on("businessForm", "submit", async (event) => {
     if (userError) throw userError;
 
     const user = userData.user;
-
     if (!user) {
       toast("ابتدا وارد حساب شوید.");
       return;
@@ -606,25 +577,195 @@ on("businessForm", "submit", async (event) => {
   }
 });
 
+/* ---------- ساعت کاری ---------- */
+
+const DEFAULT_WORKING_HOURS = {
+  "1": { enabled: true, open: "09:00", close: "18:00", breaks: [] },
+  "2": { enabled: true, open: "09:00", close: "18:00", breaks: [] },
+  "3": { enabled: true, open: "09:00", close: "18:00", breaks: [] },
+  "4": { enabled: true, open: "09:00", close: "18:00", breaks: [] },
+  "5": { enabled: true, open: "09:00", close: "18:00", breaks: [] },
+  "6": { enabled: true, open: "09:00", close: "14:00", breaks: [] },
+  "7": { enabled: false, open: "09:00", close: "18:00", breaks: [] }
+};
+
+function setWorkingHoursMessage(message, good = false) {
+  const el = $("workingHoursMessage");
+  if (!el) return;
+  el.textContent = message;
+  el.style.color = good ? "#198754" : "#c34242";
+}
+
+function fillWorkingHoursForm(business) {
+  if (!business) return;
+
+  const saved = business.working_hours || DEFAULT_WORKING_HOURS;
+
+  if ($("businessTimezone")) {
+    const timezone = business.timezone || "Asia/Tehran";
+    const timezoneSelect = $("businessTimezone");
+    const optionExists = Array.from(timezoneSelect.options)
+      .some(option => option.value === timezone);
+
+    if (!optionExists) {
+      const option = document.createElement("option");
+      option.value = timezone;
+      option.textContent = timezone;
+      timezoneSelect.appendChild(option);
+    }
+
+    timezoneSelect.value = timezone;
+  }
+
+  for (let day = 1; day <= 7; day++) {
+    const item = saved[String(day)] || DEFAULT_WORKING_HOURS[String(day)];
+    const firstBreak = Array.isArray(item.breaks)
+      ? item.breaks[0]
+      : null;
+
+    const enabled = $("wh" + day + "Enabled");
+    const open = $("wh" + day + "Open");
+    const close = $("wh" + day + "Close");
+    const breakStart = $("wh" + day + "BreakStart");
+    const breakEnd = $("wh" + day + "BreakEnd");
+
+    if (enabled) enabled.checked = item.enabled !== false;
+    if (open) open.value = item.open || "09:00";
+    if (close) close.value = item.close || "18:00";
+    if (breakStart) breakStart.value = firstBreak?.start || "";
+    if (breakEnd) breakEnd.value = firstBreak?.end || "";
+  }
+
+  setWorkingHoursMessage("");
+}
+
+function collectWorkingHours() {
+  const result = {};
+
+  for (let day = 1; day <= 7; day++) {
+    const enabled = $("wh" + day + "Enabled")?.checked || false;
+    const open = $("wh" + day + "Open")?.value || "";
+    const close = $("wh" + day + "Close")?.value || "";
+    const breakStart = $("wh" + day + "BreakStart")?.value || "";
+    const breakEnd = $("wh" + day + "BreakEnd")?.value || "";
+
+    if (enabled) {
+      if (!open || !close || open >= close) {
+        throw new Error("ساعت شروع و پایان روز " + day + " را درست وارد کنید.");
+      }
+    }
+
+    if (Boolean(breakStart) !== Boolean(breakEnd)) {
+      throw new Error("برای استراحت روز " + day + " هر دو ساعت شروع و پایان را وارد کنید.");
+    }
+
+    const breaks = [];
+
+    if (breakStart && breakEnd) {
+      if (breakStart >= breakEnd) {
+        throw new Error("بازه استراحت روز " + day + " معتبر نیست.");
+      }
+
+      if (enabled && (breakStart < open || breakEnd > close)) {
+        throw new Error("زمان استراحت روز " + day + " باید داخل ساعت کاری باشد.");
+      }
+
+      breaks.push({
+        start: breakStart,
+        end: breakEnd
+      });
+    }
+
+    result[String(day)] = {
+      enabled,
+      open: open || "09:00",
+      close: close || "18:00",
+      breaks
+    };
+  }
+
+  return result;
+}
+
+on("workingHoursForm", "submit", async event => {
+  event.preventDefault();
+
+  if (!selectedBusiness || !supabaseClient || !currentUser) {
+    setWorkingHoursMessage("ابتدا وارد حساب شوید و یک کسب‌وکار انتخاب کنید.");
+    return;
+  }
+
+  const submitButton = $("workingHoursForm")?.querySelector(
+    'button[type="submit"]'
+  );
+
+  if (submitButton) submitButton.disabled = true;
+  setWorkingHoursMessage("در حال ذخیره ساعت کاری…", true);
+
+  try {
+    const workingHours = collectWorkingHours();
+    const timezone = $("businessTimezone")?.value || "Asia/Tehran";
+
+    const { data, error } = await supabaseClient
+      .from("businesses")
+      .update({
+        working_hours: workingHours,
+        timezone
+      })
+      .eq("id", selectedBusiness.id)
+      .eq("owner_id", currentUser.id)
+      .select("*")
+      .single();
+
+    if (error) throw error;
+
+    selectedBusiness = data;
+    businesses = businesses.map(item =>
+      item.id === data.id ? data : item
+    );
+
+    renderBusinesses();
+    fillWorkingHoursForm(data);
+
+    setWorkingHoursMessage("ساعت کاری با موفقیت ذخیره شد.", true);
+    toast("تنظیمات ساعت کاری ذخیره شد.");
+
+  } catch (error) {
+    console.error("Working hours save error:", error);
+    setWorkingHoursMessage(
+      friendlyError(error, "ذخیره ساعت کاری ناموفق بود.")
+    );
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
+});
+
 /* ---------- انتخاب کسب‌وکار ---------- */
 
 async function selectBusiness(business) {
-  if (currentUser && business.owner_id && business.owner_id !== currentUser.id) {
+  if (
+    currentUser &&
+    business.owner_id &&
+    business.owner_id !== currentUser.id
+  ) {
     toast("دسترسی به این کسب‌وکار مجاز نیست.");
     return;
   }
 
   selectedBusiness = business;
 
-  const workspace = $("businessWorkspace");
-  if (workspace) workspace.classList.remove("hidden");
+  $("businessWorkspace")?.classList.remove("hidden");
 
-  const title = $("selectedBusinessTitle");
-  if (title) title.textContent = business.name;
+  if ($("selectedBusinessTitle")) {
+    $("selectedBusinessTitle").textContent = business.name;
+  }
 
-  const badge = $("businessCategoryBadge");
-  if (badge) badge.textContent = categoryName(business.category);
+  if ($("businessCategoryBadge")) {
+    $("businessCategoryBadge").textContent =
+      categoryName(business.category);
+  }
 
+  fillWorkingHoursForm(business);
   renderBusinesses();
 
   await Promise.all([
@@ -658,7 +799,7 @@ function renderServices() {
   if (!serviceList) return;
 
   serviceList.innerHTML = services.length
-    ? services.map((service) => `
+    ? services.map(service => `
       <div class="list-item">
         <div>
           <b>${escapeHtml(service.name)}</b>
@@ -674,10 +815,11 @@ function renderServices() {
     : '<p class="muted">هنوز خدمتی ثبت نشده است.</p>';
 
   const bookingService = $("bookingService");
+
   if (bookingService) {
     bookingService.innerHTML = services.length
       ? '<option value="">انتخاب خدمت</option>' +
-        services.map((service) => `
+        services.map(service => `
           <option value="${service.id}">
             ${escapeHtml(service.name)}
             (${faNumber(service.duration_minutes)} دقیقه)
@@ -686,7 +828,7 @@ function renderServices() {
       : '<option value="">ابتدا خدمت بسازید</option>';
   }
 
-  serviceList.querySelectorAll("[data-service]").forEach((button) => {
+  serviceList.querySelectorAll("[data-service]").forEach(button => {
     button.addEventListener("click", async () => {
       if (!confirm("این خدمت حذف شود؟")) return;
 
@@ -705,7 +847,7 @@ function renderServices() {
   });
 }
 
-on("serviceForm", "submit", async (event) => {
+on("serviceForm", "submit", async event => {
   event.preventDefault();
 
   if (!selectedBusiness || !supabaseClient) return;
@@ -725,12 +867,8 @@ on("serviceForm", "submit", async (event) => {
     if (error) throw error;
 
     $("serviceForm")?.reset();
-
-    const duration = $("serviceDuration");
-    if (duration) duration.value = 30;
-
-    const price = $("servicePrice");
-    if (price) price.value = 0;
+    if ($("serviceDuration")) $("serviceDuration").value = 30;
+    if ($("servicePrice")) $("servicePrice").value = 0;
 
     toast("خدمت ثبت شد.");
     await loadServices();
@@ -746,7 +884,7 @@ function hasOverlap(start, durationMinutes) {
   const startMs = start.getTime();
   const endMs = startMs + Number(durationMinutes) * 60000;
 
-  return bookings.some((booking) => {
+  return bookings.some(booking => {
     if (booking.status === "cancelled") return false;
 
     const bookingStart = new Date(booking.starts_at).getTime();
@@ -757,14 +895,14 @@ function hasOverlap(start, durationMinutes) {
   });
 }
 
-on("bookingForm", "submit", async (event) => {
+on("bookingForm", "submit", async event => {
   event.preventDefault();
 
   if (!selectedBusiness || !supabaseClient) return;
 
   try {
     const service = services.find(
-      (item) => item.id === $("bookingService")?.value
+      item => item.id === $("bookingService")?.value
     );
 
     if (!service) {
@@ -861,25 +999,24 @@ function renderBookings() {
   const end = new Date(start);
   end.setDate(end.getDate() + 1);
 
-  const todayItems = bookings.filter((booking) => {
+  const todayItems = bookings.filter(booking => {
     const date = new Date(booking.starts_at);
     return date >= start && date < end;
   });
 
-  const statToday = $("statToday");
-  if (statToday) statToday.textContent = faNumber(todayItems.length);
+  if ($("statToday")) {
+    $("statToday").textContent = faNumber(todayItems.length);
+  }
 
-  const statWaiting = $("statWaiting");
-  if (statWaiting) {
-    statWaiting.textContent = faNumber(
-      bookings.filter((item) => item.status === "waiting").length
+  if ($("statWaiting")) {
+    $("statWaiting").textContent = faNumber(
+      bookings.filter(item => item.status === "waiting").length
     );
   }
 
-  const statDone = $("statDone");
-  if (statDone) {
-    statDone.textContent = faNumber(
-      bookings.filter((item) => item.status === "done").length
+  if ($("statDone")) {
+    $("statDone").textContent = faNumber(
+      bookings.filter(item => item.status === "done").length
     );
   }
 
@@ -898,7 +1035,7 @@ function renderBookings() {
     cancelled: "لغوشده"
   };
 
-  host.innerHTML = bookings.map((booking) => `
+  host.innerHTML = bookings.map(booking => `
     <article class="booking-card">
       <div>
         <b>
@@ -949,7 +1086,7 @@ function renderBookings() {
     </article>
   `).join("");
 
-  host.querySelectorAll("[data-status]").forEach((button) => {
+  host.querySelectorAll("[data-status]").forEach(button => {
     button.addEventListener("click", async () => {
       const { error } = await supabaseClient
         .from("bookings")
@@ -987,11 +1124,9 @@ async function init() {
 
   try {
     const connected = await testConnection();
-
     if (!connected) return;
 
     const { data, error } = await supabaseClient.auth.getSession();
-
     if (error) throw error;
 
     if (data.session) {
