@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -5,324 +6,307 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102a56">
   <title>صف‌یار اندیشا | مدیریت هوشمند نوبت</title>
-
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="صف‌یار اندیشا">
-      <span class="brand-mark">ص</span>
-      <span><b>صف‌یار</b><small>اندیشا</small></span>
-    </a>
 
-    <div class="top-actions">
-      <span id="connection" class="connection offline">در حال راه‌اندازی…</span>
-      <button id="logoutBtn" class="btn btn-ghost hidden" type="button">خروج</button>
+<header class="topbar">
+  <a class="brand" href="#">
+    <span class="brand-mark">ص</span>
+    <span><b>صف‌یار</b><small>اندیشا</small></span>
+  </a>
+  <div class="top-actions">
+    <span id="connection" class="connection offline">در حال راه‌اندازی…</span>
+    <button id="logoutBtn" class="btn btn-ghost hidden" type="button">خروج</button>
+  </div>
+</header>
+
+<main class="shell">
+
+  <section class="hero">
+    <div>
+      <span class="eyebrow">صف‌یار اندیشا</span>
+      <h1>نوبت تو، <em>بدون انتظار اضافی.</em></h1>
+      <p>نوبت‌دهی و مدیریت صف برای کسب‌وکارهای خدماتی؛ ساده، شفاف و آنلاین.</p>
     </div>
-  </header>
+    <div class="hero-art" aria-hidden="true">
+      <div class="ticket">
+        <small>شماره نوبت</small>
+        <strong>۰۱۲</strong>
+        <span>در انتظار</span>
+      </div>
+      <div class="spark">✦</div>
+    </div>
+  </section>
 
-  <noscript>
-    <p class="notice">برای استفاده از صف‌یار، جاوااسکریپت مرورگر را فعال کنید.</p>
-  </noscript>
+  <section id="setupNotice" class="notice hidden">
+    <b>اتصال Supabase برقرار نشد</b>
+    <p id="setupNoticeText">آدرس، کلید عمومی و اتصال اینترنت را بررسی کنید.</p>
+  </section>
 
-  <main class="shell">
-    <section class="hero">
+  <section id="authSection" class="panel">
+    <div class="section-heading">
       <div>
-        <span class="eyebrow">صف‌یار اندیشا</span>
-        <h1>نوبت تو، <em>بدون انتظار اضافی.</em></h1>
-        <p>نوبت‌دهی و مدیریت صف برای کسب‌وکارهای خدماتی؛ ساده، شفاف و آنلاین.</p>
+        <span class="eyebrow">ورود امن کاربران</span>
+        <h2>شروع با صف‌یار</h2>
       </div>
+      <span id="securityBadge" class="lock offline">● در انتظار بررسی اتصال</span>
+    </div>
 
-      <div class="hero-art" aria-hidden="true">
-        <div class="ticket">
-          <small>شماره نوبت</small>
-          <strong>۰۱۲</strong>
-          <span>در انتظار</span>
-        </div>
-        <div class="spark">✦</div>
+    <div class="auth-tabs">
+      <button class="tab active" data-tab="login" type="button">ورود</button>
+      <button class="tab" data-tab="signup" type="button">ساخت حساب</button>
+    </div>
+
+    <form id="authForm" class="form-grid">
+      <label id="nameField" class="hidden">
+        نام و نام خانوادگی
+        <input id="fullName" autocomplete="name" placeholder="نام شما">
+      </label>
+      <label>
+        ایمیل
+        <input id="email" type="email" required autocomplete="email" placeholder="name@example.com">
+      </label>
+      <label>
+        گذرواژه
+        <input id="password" type="password" required minlength="8" autocomplete="current-password">
+      </label>
+      <button class="btn btn-primary full" type="submit" id="authSubmit">ورود به حساب</button>
+    </form>
+
+    <p id="authMessage" class="message" role="status"></p>
+  </section>
+
+  <section id="appSection" class="hidden">
+
+    <div class="welcome-row">
+      <div>
+        <span class="eyebrow">داشبورد شما</span>
+        <h2 id="welcomeTitle">خوش آمدید</h2>
       </div>
-    </section>
+      <span id="userEmail" class="user-chip"></span>
+    </div>
 
-    <section id="setupNotice" class="notice hidden">
-      <b>اتصال Supabase برقرار نشد</b>
-      <p id="setupNoticeText">
-        آدرس، کلید عمومی و اتصال اینترنت را بررسی کنید. راهنما در README قرار دارد.
-      </p>
-    </section>
-
-    <section id="authSection" class="panel">
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">ورود امن کاربران</span>
-          <h2>شروع با صف‌یار</h2>
-        </div>
-        <span id="securityBadge" class="lock offline">● در انتظار بررسی اتصال</span>
-      </div>
-
-      <div class="auth-tabs">
-        <button class="tab active" data-tab="login" type="button">ورود</button>
-        <button class="tab" data-tab="signup" type="button">ساخت حساب</button>
-      </div>
-
-      <form id="authForm" class="form-grid">
-        <label id="nameField" class="hidden">
-          نام و نام خانوادگی
-          <input id="fullName" autocomplete="name" placeholder="مثلاً سارا احمدی">
-        </label>
-
-        <label>
-          ایمیل
-          <input id="email" type="email" required autocomplete="email"
-                 placeholder="name@example.com">
-        </label>
-
-        <label>
-          گذرواژه
-          <input id="password" type="password" required minlength="8"
-                 autocomplete="current-password" placeholder="حداقل ۸ نویسه">
-        </label>
-
-        <button class="btn btn-primary full" type="submit" id="authSubmit">
-          ورود به حساب
-        </button>
-      </form>
-
-      <p id="authMessage" class="message" role="status"></p>
-
-      <p class="fineprint">
-        در این نسخه، ورود ایمیل/گذرواژه فعال است. اتصال ورود یکپارچه ایتا در مرحله
-        جداگانه و پس از تنظیم تأییدشده سمت سرور انجام می‌شود.
-      </p>
-    </section>
-
-    <section id="appSection" class="hidden">
-      <div class="welcome-row">
-        <div>
-          <span class="eyebrow">داشبورد شما</span>
-          <h2 id="welcomeTitle">خوش آمدید</h2>
-        </div>
-        <span id="userEmail" class="user-chip"></span>
-      </div>
-
-      <div class="dashboard-grid">
-        <section class="panel">
-          <div class="section-heading">
-            <div>
-              <span class="eyebrow">فضای کسب‌وکار</span>
-              <h2>کسب‌وکار من</h2>
-            </div>
-          </div>
-
-          <div id="businessList" class="business-list">
-            <p class="muted">در حال دریافت اطلاعات…</p>
-          </div>
-
-          <details class="create-box">
-            <summary>＋ ثبت کسب‌وکار جدید</summary>
-
-            <form id="businessForm" class="form-grid compact">
-              <label>
-                نام کسب‌وکار
-                <input id="businessName" required maxlength="80"
-                       placeholder="مثلاً سالن زیبایی بهار">
-              </label>
-
-              <label>
-                نوع فعالیت
-                <select id="businessCategory" required>
-                  <option value="beauty">سالن زیبایی</option>
-                  <option value="auto">تعمیرگاه و خدمات خودرو</option>
-                  <option value="consulting">مرکز مشاوره</option>
-                  <option value="services">سایر خدمات</option>
-                </select>
-              </label>
-
-              <label>
-                شهر
-                <input id="businessCity" maxlength="60" placeholder="نام شهر">
-              </label>
-
-              <label>
-                توضیح کوتاه
-                <input id="businessDescription" maxlength="180"
-                       placeholder="خدمات و ساعت کاری…">
-              </label>
-
-              <button class="btn btn-primary full" type="submit">
-                ساخت صفحه کسب‌وکار
-              </button>
-            </form>
-          </details>
-        </section>
-
-        <section class="panel">
-          <div class="section-heading">
-            <div>
-              <span class="eyebrow">نمای کلی</span>
-              <h2>وضعیت نوبت‌ها</h2>
-            </div>
-          </div>
-
-          <div class="stats">
-            <div class="stat">
-              <strong id="statToday">۰</strong>
-              <span>نوبت امروز</span>
-            </div>
-            <div class="stat">
-              <strong id="statWaiting">۰</strong>
-              <span>در انتظار</span>
-            </div>
-            <div class="stat">
-              <strong id="statDone">۰</strong>
-              <span>انجام‌شده</span>
-            </div>
-          </div>
-
-          <p class="muted small">
-            برای دیدن آمار، یک کسب‌وکار را از فهرست انتخاب کنید.
-          </p>
-        </section>
-      </div>
-
-      <section id="businessWorkspace" class="panel hidden">
+    <div class="dashboard-grid">
+      <section class="panel">
         <div class="section-heading">
           <div>
-            <span class="eyebrow">مدیریت خدمات و صف</span>
-            <h2 id="selectedBusinessTitle">کسب‌وکار انتخاب‌شده</h2>
-          </div>
-          <span id="businessCategoryBadge" class="category-badge"></span>
-        </div>
-
-        <div class="workspace-grid">
-          <div>
-            <h3>افزودن خدمت</h3>
-
-            <form id="serviceForm" class="form-grid compact">
-              <label>
-                نام خدمت
-                <input id="serviceName" required maxlength="80"
-                       placeholder="مثلاً کوتاهی مو">
-              </label>
-
-              <label>
-                مدت (دقیقه)
-                <input id="serviceDuration" type="number" min="5" max="480"
-                       value="30" required>
-              </label>
-
-              <label>
-                هزینه (تومان)
-                <input id="servicePrice" type="number" min="0" step="1000"
-                       value="0">
-              </label>
-
-              <button class="btn btn-primary full" type="submit">
-                ثبت خدمت
-              </button>
-            </form>
-
-            <div id="serviceList" class="item-list"></div>
-          </div>
-
-          <div>
-            <h3>ثبت نوبت آزمایشی / مشتری</h3>
-
-            <form id="bookingForm" class="form-grid compact">
-              <label>
-                نام مشتری
-                <input id="customerName" required maxlength="80"
-                       placeholder="نام مشتری">
-              </label>
-
-              <label>
-                شماره تماس (اختیاری)
-                <input id="customerPhone" inputmode="tel" maxlength="20"
-                       placeholder="شماره تماس">
-              </label>
-
-              <label>
-                خدمت
-                <select id="bookingService" required>
-                  <option value="">ابتدا خدمت بسازید</option>
-                </select>
-              </label>
-
-              <label>
-                تاریخ و ساعت
-                <input id="bookingTime" type="datetime-local" required>
-              </label>
-
-              <button class="btn btn-primary full" type="submit">
-                ثبت نوبت
-              </button>
-            </form>
-
-            <p class="fineprint">
-              در نسخه فعلی، ثبت نوبت از پنل مدیر انجام می‌شود. صفحه عمومی رزرو مشتری
-              هنوز پیاده‌سازی نشده است؛ برای امنیت، رزرو عمومی باید با Edge Function و
-              اعتبارسنجی سمت سرور اضافه شود.
-            </p>
+            <span class="eyebrow">فضای کسب‌وکار</span>
+            <h2>کسب‌وکار من</h2>
           </div>
         </div>
 
-        <div class="queue-heading">
-          <h3>صف نوبت‌ها</h3>
-          <button id="refreshBtn" class="btn btn-ghost" type="button">
-            به‌روزرسانی
-          </button>
+        <div id="businessList" class="business-list">
+          <p class="muted">در حال دریافت اطلاعات…</p>
         </div>
 
-        <div id="bookingList" class="booking-list">
-          <p class="muted">هنوز نوبتی ثبت نشده است.</p>
-        </div>
+        <details class="create-box">
+          <summary>＋ ثبت کسب‌وکار جدید</summary>
+          <form id="businessForm" class="form-grid compact">
+            <label>
+              نام کسب‌وکار
+              <input id="businessName" required maxlength="80">
+            </label>
+            <label>
+              نوع فعالیت
+              <select id="businessCategory" required>
+                <option value="beauty">سالن زیبایی</option>
+                <option value="auto">تعمیرگاه و خدمات خودرو</option>
+                <option value="consulting">مرکز مشاوره</option>
+                <option value="services">سایر خدمات</option>
+              </select>
+            </label>
+            <label>
+              شهر
+              <input id="businessCity" maxlength="60">
+            </label>
+            <label>
+              توضیح کوتاه
+              <input id="businessDescription" maxlength="180">
+            </label>
+            <button class="btn btn-primary full" type="submit">ساخت صفحه کسب‌وکار</button>
+          </form>
+        </details>
       </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">نمای کلی</span>
+            <h2>وضعیت نوبت‌ها</h2>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><strong id="statToday">۰</strong><span>نوبت امروز</span></div>
+          <div class="stat"><strong id="statWaiting">۰</strong><span>در انتظار</span></div>
+          <div class="stat"><strong id="statDone">۰</strong><span>انجام‌شده</span></div>
+        </div>
+        <p class="muted small">برای دیدن آمار، یک کسب‌وکار را انتخاب کنید.</p>
+      </section>
+    </div>
+
+    <section id="businessWorkspace" class="panel hidden">
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">مدیریت خدمات و صف</span>
+          <h2 id="selectedBusinessTitle">کسب‌وکار انتخاب‌شده</h2>
+        </div>
+        <span id="businessCategoryBadge" class="category-badge"></span>
+      </div>
+
+      <!-- تنظیم ساعت کاری -->
+      <section class="working-hours-section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">برنامه فعالیت</span>
+            <h3>تنظیم ساعت کاری</h3>
+          </div>
+        </div>
+
+        <p class="muted small">
+          روزهای فعال، ساعت شروع و پایان و زمان استراحت را برای هر روز تعیین کنید.
+        </p>
+
+        <form id="workingHoursForm">
+
+          <label class="timezone-label">
+            منطقه زمانی کسب‌وکار
+            <select id="businessTimezone">
+              <option value="Asia/Tehran">تهران</option>
+              <option value="Europe/Berlin">اروپای مرکزی</option>
+              <option value="UTC">UTC</option>
+            </select>
+          </label>
+
+          <div class="working-days">
+
+            <div class="working-day" data-day="1">
+              <label class="day-name"><input type="checkbox" id="wh1Enabled" checked> شنبه</label>
+              <label>شروع <input type="time" id="wh1Open" value="09:00"></label>
+              <label>پایان <input type="time" id="wh1Close" value="18:00"></label>
+              <label>شروع استراحت <input type="time" id="wh1BreakStart"></label>
+              <label>پایان استراحت <input type="time" id="wh1BreakEnd"></label>
+            </div>
+
+            <div class="working-day" data-day="2">
+              <label class="day-name"><input type="checkbox" id="wh2Enabled" checked> یکشنبه</label>
+              <label>شروع <input type="time" id="wh2Open" value="09:00"></label>
+              <label>پایان <input type="time" id="wh2Close" value="18:00"></label>
+              <label>شروع استراحت <input type="time" id="wh2BreakStart"></label>
+              <label>پایان استراحت <input type="time" id="wh2BreakEnd"></label>
+            </div>
+
+            <div class="working-day" data-day="3">
+              <label class="day-name"><input type="checkbox" id="wh3Enabled" checked> دوشنبه</label>
+              <label>شروع <input type="time" id="wh3Open" value="09:00"></label>
+              <label>پایان <input type="time" id="wh3Close" value="18:00"></label>
+              <label>شروع استراحت <input type="time" id="wh3BreakStart"></label>
+              <label>پایان استراحت <input type="time" id="wh3BreakEnd"></label>
+            </div>
+
+            <div class="working-day" data-day="4">
+              <label class="day-name"><input type="checkbox" id="wh4Enabled" checked> سه‌شنبه</label>
+              <label>شروع <input type="time" id="wh4Open" value="09:00"></label>
+              <label>پایان <input type="time" id="wh4Close" value="18:00"></label>
+              <label>شروع استراحت <input type="time" id="wh4BreakStart"></label>
+              <label>پایان استراحت <input type="time" id="wh4BreakEnd"></label>
+            </div>
+
+            <div class="working-day" data-day="5">
+              <label class="day-name"><input type="checkbox" id="wh5Enabled" checked> چهارشنبه</label>
+              <label>شروع <input type="time" id="wh5Open" value="09:00"></label>
+              <label>پایان <input type="time" id="wh5Close" value="18:00"></label>
+              <label>شروع استراحت <input type="time" id="wh5BreakStart"></label>
+              <label>پایان استراحت <input type="time" id="wh5BreakEnd"></label>
+            </div>
+
+            <div class="working-day" data-day="6">
+              <label class="day-name"><input type="checkbox" id="wh6Enabled" checked> پنجشنبه</label>
+              <label>شروع <input type="time" id="wh6Open" value="09:00"></label>
+              <label>پایان <input type="time" id="wh6Close" value="14:00"></label>
+              <label>شروع استراحت <input type="time" id="wh6BreakStart"></label>
+              <label>پایان استراحت <input type="time" id="wh6BreakEnd"></label>
+            </div>
+
+            <div class="working-day" data-day="7">
+              <label class="day-name"><input type="checkbox" id="wh7Enabled"> جمعه</label>
+              <label>شروع <input type="time" id="wh7Open" value="09:00"></label>
+              <label>پایان <input type="time" id="wh7Close" value="18:00"></label>
+              <label>شروع استراحت <input type="time" id="wh7BreakStart"></label>
+              <label>پایان استراحت <input type="time" id="wh7BreakEnd"></label>
+            </div>
+
+          </div>
+
+          <button class="btn btn-primary full" type="submit">ذخیره ساعت کاری</button>
+          <p id="workingHoursMessage" class="message" role="status"></p>
+        </form>
+      </section>
+
+      <div class="workspace-grid">
+        <div>
+          <h3>افزودن خدمت</h3>
+          <form id="serviceForm" class="form-grid compact">
+            <label>نام خدمت<input id="serviceName" required maxlength="80"></label>
+            <label>مدت (دقیقه)<input id="serviceDuration" type="number" min="5" max="480" value="30" required></label>
+            <label>هزینه (تومان)<input id="servicePrice" type="number" min="0" step="1000" value="0"></label>
+            <button class="btn btn-primary full" type="submit">ثبت خدمت</button>
+          </form>
+          <div id="serviceList" class="item-list"></div>
+        </div>
+
+        <div>
+          <h3>ثبت نوبت آزمایشی / مشتری</h3>
+          <form id="bookingForm" class="form-grid compact">
+            <label>نام مشتری<input id="customerName" required maxlength="80"></label>
+            <label>شماره تماس<input id="customerPhone" inputmode="tel" maxlength="20"></label>
+            <label>خدمت<select id="bookingService" required><option value="">ابتدا خدمت بسازید</option></select></label>
+            <label>تاریخ و ساعت<input id="bookingTime" type="datetime-local" required></label>
+            <button class="btn btn-primary full" type="submit">ثبت نوبت</button>
+          </form>
+          <p class="fineprint">رزرو عمومی مشتریان در مرحله بعد با اعتبارسنجی سمت سرور اضافه می‌شود.</p>
+        </div>
+      </div>
+
+      <div class="queue-heading">
+        <h3>صف نوبت‌ها</h3>
+        <button id="refreshBtn" class="btn btn-ghost" type="button">به‌روزرسانی</button>
+      </div>
+
+      <div id="bookingList" class="booking-list">
+        <p class="muted">هنوز نوبتی ثبت نشده است.</p>
+      </div>
     </section>
-  </main>
+  </section>
+</main>
 
-  <footer class="footer">
-    صف‌یار اندیشا · طراحی و توسعه: <b>زهرا صفری‌پور</b> ·
-    <span>zahra.safaripour</span>
-  </footer>
+<footer class="footer">
+  صف‌یار اندیشا · طراحی و توسعه: <b>زهرا صفری‌پور</b> ·
+  <span>zahra.safaripour</span>
+</footer>
 
-  <div id="toast" class="toast" role="status"></div>
+<div id="toast" class="toast" role="status"></div>
 
-  <!-- نمایشگر خطاهای جاوااسکریپت برای دیباگ روی موبایل -->
-  <script>
-    window.addEventListener("error", function (e) {
-      var el = document.getElementById("connection");
-      if (el) {
-        el.textContent = "خطای اسکریپت: " + (e.message || "نامشخص");
-        el.className = "connection offline";
-      }
-      var n = document.getElementById("setupNotice");
-      var t = document.getElementById("setupNoticeText");
-      if (n) n.classList.remove("hidden");
-      if (t) {
-        t.textContent =
-          "خطای جاوااسکریپت: " + (e.message || "نامشخص") +
-          (e.filename ? " | " + e.filename : "") +
-          (e.lineno ? " : " + e.lineno : "");
-      }
-    });
-    window.addEventListener("unhandledrejection", function (e) {
-      var msg = e.reason && e.reason.message ? e.reason.message : String(e.reason);
-      var el = document.getElementById("connection");
-      if (el) {
-        el.textContent = "خطای Promise: " + msg;
-        el.className = "connection offline";
-      }
-      var n = document.getElementById("setupNotice");
-      var t = document.getElementById("setupNoticeText");
-      if (n) n.classList.remove("hidden");
-      if (t) t.textContent = "خطای Promise: " + msg;
-    });
-  </script>
+<script>
+window.addEventListener("error", function(e) {
+  var el = document.getElementById("connection");
+  if (el) {
+    el.textContent = "خطای اسکریپت: " + (e.message || "نامشخص");
+    el.className = "connection offline";
+  }
+});
+window.addEventListener("unhandledrejection", function(e) {
+  var msg = e.reason && e.reason.message ? e.reason.message : String(e.reason);
+  var el = document.getElementById("connection");
+  if (el) {
+    el.textContent = "خطای Promise: " + msg;
+    el.className = "connection offline";
+  }
+});
+</script>
 
-  <!-- Supabase CDN حذف شد؛ در app.js به صورت پویا و با چند CDN جایگزین لود می‌شود -->
-  <script src="./app.js?v=20261219-7" defer></script>
+<script src="./app.js?v=20261219-8" defer></script>
 </body>
 </html>
