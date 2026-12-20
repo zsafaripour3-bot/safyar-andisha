@@ -1116,6 +1116,430 @@ on("refreshBtn", "click", async () => {
   toast("اطلاعات به‌روزرسانی شد.");
 });
 
+/* ---------- موتور رزرو عمومی مشتریان ---------- */
+
+let publicBusinesses = [];
+let publicServices = [];
+let publicSelectedBusiness = null;
+
+function publicMessage(message, success = false) {
+  const el = $("publicBookingMessage");
+  if (!el) return;
+
+  el.textContent = message;
+  el.style.color = success ? "#198754" : "#c34242";
+}
+
+function publicResetSelect(id, message) {
+  const el = $(id);
+  if (!el) return;
+
+  el.innerHTML = "";
+  const option = document.createElement("option");
+  option.value = "";
+  option.textContent = message;
+  el.appendChild(option);
+}
+
+async function publicRequest(functionName, options = {}) {
+  const response = await fetchWithTimeout(
+    `${SUPABASE_URL}/functions/v1/${functionName}`,
+    {
+      ...options,
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      }
+    },
+    15000
+  );
+
+  const data = await response.json();
+
+  if (!response.ok || data.success === false) {
+    throw new Error(
+      data.message || data.error || `خطای سرور: ${response.status}`
+    );
+  }
+
+  return data;
+}
+
+function publicToday(timezone) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+
+  const get = type =>
+    parts.find(part => part.type === type)?.value || "";
+
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+function publicToDate(dateText, timeText, timezone) {
+  const [year, month, day] = dateText.split("-").map(Number);
+  const [hour, minute] = timeText.split(":").map(Number);
+
+  const target = Date.UTC(year, month - 1, day, hour, minute);
+  let result = new Date(target);
+
+  for (let i = 0; i < 3; i++) {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(result);
+
+    const get = type =>
+      Number(parts.find(part => part.type === type)?.value || 0);
+
+    const shown = Date.UTC(
+      get("year"),
+      get("month") - 1,
+      get("day"),
+      get("hour"),
+      get("minute")
+    );
+
+    result = new Date(result.getTime() + target - shown);
+  }
+
+  return result;
+}
+
+function publicDayNumber(dateText, timezone) {
+  const date = publicToDate(dateText, "12:00", timezone);
+
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    weekday: "long"
+  }).format(date);
+
+  const days = {
+    Saturday: "1",
+    Sunday: "2",
+    Monday: "3",
+    Tuesday: "4",
+    Wednesday: "5",
+    Thursday: "6",
+    Friday: "7"
+  };
+
+  return days[weekday];
+}
+
+async function initPublicBooking() {
+  const form = $("publicBookingForm");
+  const businessSelect = $("publicBusiness");
+  const serviceSelect = $("publicService");
+  const dateInput = $("publicDate");
+  const timeSelect = $("publicTime");
+  const submitButton = $("publicBookingSubmit");
+
+  if (!form || !businessSelect || !serviceSelect ||
+      !dateInput || !timeSelect) return;
+
+  publicResetSelect("publicBusiness", "در حال دریافت کسب‌وکارها...");
+  publicResetSelect("publicService", "ابتدا کسب‌وکار را انتخاب کنید");
+  publicResetSelect("publicTime", "ابتدا تاریخ را انتخاب کنید");
+
+  serviceSelect.disabled = true;
+  timeSelect.disabled = true;
+
+  try {
+    publicMessage("در حال دریافت فهرست کسب‌وکارها...", true);
+
+    const data = await publicRequest("public-catalog");
+
+    publicBusinesses = Array.isArray(data.businesses)
+      ? data.businesses
+      : [];
+
+    // خدمات در پاسخ سرور داخل هر کسب‌وکار قرار دارند.
+    publicServices = [];
+
+    publicBusinesses.forEach(business => {
+      if (Array.isArray(business.services)) {
+        business.services.forEach(service => {
+          publicServices.push(service);
+        });
+      }
+    });
+
+    publicResetSelect("publicBusiness", "انتخاب کسب‌وکار");
+
+    publicBusinesses.forEach(business => {
+      const option = document.createElement("option");
+      option.value = business.id;
+      option.textContent =
+        business.name + (business.city ? " - " + business.city : "");
+
+      businessSelect.appendChild(option);
+    });
+
+    if (publicBusinesses.length === 0) {
+      publicResetSelect(
+        "publicBusiness",
+        "کسب‌وکار فعالی یافت نشد"
+      );
+      publicMessage("در حال حاضر کسب‌وکار فعالی برای رزرو وجود ندارد.");
+    } else {
+      publicMessage("کسب‌وکار موردنظر را انتخاب کنید.", true);
+    }
+
+  } catch (error) {
+    console.error("Public catalog error:", error);
+
+    publicResetSelect(
+      "publicBusiness",
+      "دریافت اطلاعات ناموفق بود"
+    );
+
+    publicMessage(
+      "خطا در دریافت کسب‌وکارها: " + error.message
+    );
+
+    return;
+  }
+
+  businessSelect.addEventListener("change", () => {
+    publicSelectedBusiness = publicBusinesses.find(
+      business => business.id === businessSelect.value
+    ) || null;
+
+    publicResetSelect("publicService", "انتخاب خدمت");
+    publicResetSelect("publicTime", "ابتدا تاریخ را انتخاب کنید");
+
+    serviceSelect.disabled = true;
+    timeSelect.disabled = true;
+
+    if (!publicSelectedBusiness) return;
+
+    const list = publicServices.filter(
+      service =>
+        service.business_id === publicSelectedBusiness.id
+    );
+
+    list.forEach(service => {
+      const option = document.createElement("option");
+      option.value = service.id;
+      option.textContent =
+        service.name + " - " +
+        faNumber(service.duration_minutes) + " دقیقه";
+
+      serviceSelect.appendChild(option);
+    });
+
+    serviceSelect.disabled = list.length === 0;
+
+    const timezone =
+      publicSelectedBusiness.timezone || "Asia/Tehran";
+
+    dateInput.min = publicToday(timezone);
+
+    publicMessage(
+      list.length
+        ? "خدمت موردنظر را انتخاب کنید."
+        : "برای این کسب‌وکار خدمتی ثبت نشده است.",
+      list.length > 0
+    );
+  });
+
+  serviceSelect.addEventListener("change", buildPublicTimes);
+  dateInput.addEventListener("change", buildPublicTimes);
+
+  function buildPublicTimes() {
+    publicResetSelect("publicTime", "انتخاب ساعت");
+    timeSelect.disabled = true;
+
+    if (!publicSelectedBusiness ||
+        !serviceSelect.value ||
+        !dateInput.value) return;
+
+    const business = publicSelectedBusiness;
+    const timezone = business.timezone || "Asia/Tehran";
+
+    const day = publicDayNumber(dateInput.value, timezone);
+    const schedule =
+      (business.working_hours || {})[String(day)];
+
+    if (!schedule || schedule.enabled === false) {
+      publicResetSelect("publicTime", "این روز تعطیل است");
+      publicMessage("این کسب‌وکار در روز انتخاب‌شده تعطیل است.");
+      return;
+    }
+
+    const service = publicServices.find(
+      item => item.id === serviceSelect.value
+    );
+
+    if (!service) return;
+
+    const duration = Number(service.duration_minutes || 30);
+
+    const toMinutes = value => {
+      const parts = String(value || "00:00").split(":");
+      return Number(parts[0]) * 60 + Number(parts[1]);
+    };
+
+    const open = toMinutes(schedule.open);
+    const close = toMinutes(schedule.close);
+
+    const breaks = Array.isArray(schedule.breaks)
+      ? schedule.breaks
+      : [];
+
+    const today = publicToday(timezone);
+    const now = new Date();
+    let count = 0;
+
+    for (
+      let minute = open;
+      minute + duration <= close;
+      minute += 15
+    ) {
+      const end = minute + duration;
+
+      const hasBreak = breaks.some(item =>
+        minute < toMinutes(item.end) &&
+        toMinutes(item.start) < end
+      );
+
+      if (hasBreak) continue;
+
+      const hour = String(Math.floor(minute / 60))
+        .padStart(2, "0");
+
+      const min = String(minute % 60).padStart(2, "0");
+      const time = hour + ":" + min;
+
+      const slotDate = publicToDate(
+        dateInput.value,
+        time,
+        timezone
+      );
+
+      if (dateInput.value === today && slotDate <= now) {
+        continue;
+      }
+
+      const option = document.createElement("option");
+      option.value = time;
+      option.textContent = time;
+
+      timeSelect.appendChild(option);
+      count++;
+    }
+
+    timeSelect.disabled = count === 0;
+
+    if (!count) {
+      publicResetSelect("publicTime", "ساعت آزادی یافت نشد");
+      publicMessage("برای این تاریخ ساعت مناسبی پیدا نشد.");
+    } else {
+      publicMessage(
+        "ساعت دلخواه را انتخاب کنید.",
+        true
+      );
+    }
+  }
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!publicSelectedBusiness ||
+        !serviceSelect.value ||
+        !dateInput.value ||
+        !timeSelect.value) {
+      publicMessage("لطفاً همه گزینه‌های ضروری را انتخاب کنید.");
+      return;
+    }
+
+    const name = $("publicCustomerName").value.trim();
+    const phone = $("publicCustomerPhone").value.trim();
+
+    if (name.length < 2) {
+      publicMessage("نام مشتری باید حداقل دو نویسه باشد.");
+      return;
+    }
+
+    const timezone =
+      publicSelectedBusiness.timezone || "Asia/Tehran";
+
+    const startsAt = publicToDate(
+      dateInput.value,
+      timeSelect.value,
+      timezone
+    );
+
+    if (startsAt <= new Date()) {
+      publicMessage("این ساعت گذشته است؛ ساعت دیگری انتخاب کنید.");
+      return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = "در حال ثبت نوبت...";
+
+    publicMessage("در حال ارسال درخواست...", true);
+
+    try {
+      const result = await publicRequest("public-booking", {
+        method: "POST",
+        body: JSON.stringify({
+          business_id: publicSelectedBusiness.id,
+          service_id: serviceSelect.value,
+          customer_name: name,
+          customer_phone: phone,
+          starts_at: startsAt.toISOString()
+        })
+      });
+
+      publicMessage(
+        result.message || "نوبت با موفقیت ثبت شد.",
+        true
+      );
+
+      form.reset();
+      publicSelectedBusiness = null;
+
+      publicResetSelect(
+        "publicService",
+        "ابتدا کسب‌وکار را انتخاب کنید"
+      );
+
+      publicResetSelect(
+        "publicTime",
+        "ابتدا تاریخ را انتخاب کنید"
+      );
+
+      serviceSelect.disabled = true;
+      timeSelect.disabled = true;
+
+    } catch (error) {
+      console.error("Public booking error:", error);
+
+      publicMessage(
+        "ثبت نوبت ناموفق بود: " + error.message
+      );
+
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = "ثبت درخواست نوبت";
+    }
+  });
+}
+
+/* ---------- پایان موتور رزرو عمومی ---------- */
+
 /* ---------- شروع برنامه ---------- */
 
 async function init() {
