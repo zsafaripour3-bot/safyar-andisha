@@ -1123,9 +1123,10 @@ async function init() {
   initializing = true;
 
   try {
+    await initPublicBooking();
+
     const connected = await testConnection();
     if (!connected) return;
-
     const { data, error } = await supabaseClient.auth.getSession();
     if (error) throw error;
 
