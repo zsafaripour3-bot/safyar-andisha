@@ -40,6 +40,69 @@
     </div>
   </section>
 
+  <!-- رزرو عمومی مشتریان -->
+  <section id="publicBookingSection" class="panel public-booking-panel">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">رزرو آنلاین مشتریان</span>
+        <h2>دریافت نوبت</h2>
+      </div>
+      <span class="category-badge">بدون نیاز به حساب</span>
+    </div>
+
+    <p class="muted small">
+      کسب‌وکار و خدمت موردنظر را انتخاب کنید و نوبت خود را ثبت کنید.
+    </p>
+
+    <form id="publicBookingForm" class="form-grid">
+
+      <label>
+        انتخاب کسب‌وکار
+        <select id="publicBusiness" required>
+          <option value="">در حال دریافت کسب‌وکارها...</option>
+        </select>
+      </label>
+
+      <label>
+        انتخاب خدمت
+        <select id="publicService" required disabled>
+          <option value="">ابتدا کسب‌وکار را انتخاب کنید</option>
+        </select>
+      </label>
+
+      <label>
+        تاریخ نوبت
+        <input id="publicDate" type="date" required>
+      </label>
+
+      <label>
+        ساعت نوبت
+        <select id="publicTime" required disabled>
+          <option value="">ابتدا تاریخ را انتخاب کنید</option>
+        </select>
+      </label>
+
+      <label>
+        نام و نام خانوادگی
+        <input id="publicCustomerName" type="text"
+          required minlength="2" maxlength="80" autocomplete="name">
+      </label>
+
+      <label>
+        شماره تماس
+        <input id="publicCustomerPhone" type="tel"
+          inputmode="tel" maxlength="20" autocomplete="tel">
+      </label>
+
+      <button id="publicBookingSubmit" class="btn btn-primary full" type="submit">
+        ثبت درخواست نوبت
+      </button>
+
+    </form>
+
+    <p id="publicBookingMessage" class="message" role="status"></p>
+  </section>
+
   <section id="setupNotice" class="notice hidden">
     <b>اتصال Supabase برقرار نشد</b>
     <p id="setupNoticeText">آدرس، کلید عمومی و اتصال اینترنت را بررسی کنید.</p>
@@ -156,7 +219,6 @@
         <span id="businessCategoryBadge" class="category-badge"></span>
       </div>
 
-      <!-- تنظیم ساعت کاری -->
       <section class="working-hours-section">
         <div class="section-heading">
           <div>
@@ -266,7 +328,6 @@
             <label>تاریخ و ساعت<input id="bookingTime" type="datetime-local" required></label>
             <button class="btn btn-primary full" type="submit">ثبت نوبت</button>
           </form>
-          <p class="fineprint">رزرو عمومی مشتریان در مرحله بعد با اعتبارسنجی سمت سرور اضافه می‌شود.</p>
         </div>
       </div>
 
@@ -297,6 +358,7 @@ window.addEventListener("error", function(e) {
     el.className = "connection offline";
   }
 });
+
 window.addEventListener("unhandledrejection", function(e) {
   var msg = e.reason && e.reason.message ? e.reason.message : String(e.reason);
   var el = document.getElementById("connection");
@@ -307,6 +369,6 @@ window.addEventListener("unhandledrejection", function(e) {
 });
 </script>
 
-<script src="./app.js?v=20261219-9" defer></script>
+<script src="./app.js?v=20261220-10" defer></script>
 </body>
 </html>
