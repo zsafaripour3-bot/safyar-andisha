@@ -1038,7 +1038,10 @@ function renderBookings() {
   host.innerHTML = bookings.map(booking => `
     <article class="booking-card">
       <div>
-        <b>
+                <b>
+          ${booking.queue_number != null
+            ? `نوبت ${faNumber(String(booking.queue_number).padStart(3, "0"))} · `
+            : ""}
           ${escapeHtml(booking.customer_name)}
           · ${escapeHtml(serviceNameOf(booking))}
         </b>
