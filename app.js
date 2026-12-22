@@ -1,5 +1,5 @@
 
-/* =====================================================
+/* ====================================================
    صف‌یار اندیشا | app.js | نسخه ۹
    طراحی و توسعه: زهرا صفری‌پور
    zahra.safaripour
@@ -23,7 +23,7 @@ function on(id, event, handler) {
 
 let supabaseClient = null;
 let activeTab = "login";
-let selectedBusiness = null;
+let selectedBusinessanull;
 let businesses = [];
 let services = [];
 let bookings = [];
@@ -204,7 +204,7 @@ async function ensureSupabaseLibrary() {
   return false;
 }
 
-async function fetchWithTimeout(url, options, timeout = 10000) {
+async function fetchWithTimeout(url, options = {}, timeout = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
 
@@ -213,6 +213,13 @@ async function fetchWithTimeout(url, options, timeout = 10000) {
       ...options,
       signal: controller.signal
     });
+  } catch (error) {
+    if (controller.signal.aborted) {
+      const timeoutError = new Error("مهلت انتظار پاسخ سرور به پایان رسید.");
+      timeoutError.name = "TimeoutError";
+      throw timeoutError;
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }
@@ -1145,19 +1152,47 @@ function publicResetSelect(id, message) {
 }
 
 async function publicRequest(functionName, options = {}) {
-  const response = await fetchWithTimeout(
-    `${SUPABASE_URL}/functions/v1/${functionName}`,
-    {
-      ...options,
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        "Content-Type": "application/json",
-        ...(options.headers || {})
+  const isCatalogRequest =
+    functionName === "public-catalog" &&
+    String(options.method || "GET").toUpperCase() === "GET";
+
+  const timeout = isCatalogRequest ? 30000 : 15000;
+  const requestUrl = `${SUPABASE_URL}/functions/v1/${functionName}`;
+  const requestOptions = {
+    ...options,
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  };
+
+  // فقط دریافت فهرست عمومی (GET) یک بار در خطای شبکه/تایم‌اوت تکرار می‌شود.
+  // درخواست ثبت نوبت (POST) هرگز به‌صورت خودکار تکرار نمی‌شود.
+  const attempts = isCatalogRequest ? 2 : 1;
+  let response;
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      response = await fetchWithTimeout(requestUrl, requestOptions, timeout);
+      break;
+    } catch (error) {
+      const isNetworkOrTimeout =
+        error?.name === "TimeoutError" ||
+        error?.name === "AbortError" ||
+        /failed to fetch|network|load failed/i.test(String(error?.message || ""));
+
+      if (!isCatalogRequest || attempt === attempts || !isNetworkOrTimeout) {
+        if (error?.name === "TimeoutError") {
+          throw new Error("دریافت فهرست کسب‌وکارها بیش از ۳۰ ثانیه طول کشید. اتصال اینترنت را بررسی و دوباره صفحه را باز کنید.");
+        }
+        throw error;
       }
-    },
-    15000
-  );
+
+      await new Promise(resolve => setTimeout(resolve, 900));
+    }
+  }
 
   const data = await response.json();
 
