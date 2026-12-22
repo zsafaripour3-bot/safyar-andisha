@@ -1509,7 +1509,7 @@ async function initPublicBooking() {
       publicMessage(
         result.message || "نوبت با موفقیت ثبت شد.",
         true
-         
+               );
 // نمایش رسید دیجیتال نوبت
 if (result && result.success && result.booking) {
   const booking = result.booking;
@@ -1688,8 +1688,6 @@ if (result && result.success && result.booking) {
 
   document.body.appendChild(receipt);
 }
-
-      );
 
       form.reset();
       publicSelectedBusiness = null;
