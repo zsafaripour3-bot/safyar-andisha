@@ -23,7 +23,7 @@ function on(id, event, handler) {
 
 let supabaseClient = null;
 let activeTab = "login";
-let selectedBusinessanull;
+let selectedBusiness = null;
 let businesses = [];
 let services = [];
 let bookings = [];
