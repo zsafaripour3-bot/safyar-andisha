@@ -1509,6 +1509,186 @@ async function initPublicBooking() {
       publicMessage(
         result.message || "نوبت با موفقیت ثبت شد.",
         true
+         
+// نمایش رسید دیجیتال نوبت
+if (result && result.success && result.booking) {
+  const booking = result.booking;
+  const receiptDate = new Date(booking.starts_at || startsAt);
+
+  const dateText = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    timeZone: timezone,
+    dateStyle: "full"
+  }).format(receiptDate);
+
+  const timeText = new Intl.DateTimeFormat("fa-IR", {
+    timeZone: timezone,
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(receiptDate);
+
+  const statusText = {
+    waiting: "در انتظار",
+    confirmed: "تأیید شده",
+    done: "انجام شده",
+    cancelled: "لغو شده"
+  }[booking.status] || booking.status || "ثبت شده";
+
+  const oldReceipt = document.getElementById("andishaReceipt");
+  if (oldReceipt) oldReceipt.remove();
+
+  const receipt = document.createElement("div");
+  receipt.id = "andishaReceipt";
+  receipt.dir = "rtl";
+
+  receipt.innerHTML = `
+    <div class="andisha-receipt-card">
+      <div class="andisha-receipt-brand">صف‌یار اندیشا</div>
+      <h2>رسید ثبت نوبت</h2>
+      <div class="andisha-receipt-number">
+        <small>شماره نوبت شما</small>
+        <strong id="receiptQueue"></strong>
+      </div>
+      <div id="receiptDetails"></div>
+      <p class="andisha-receipt-thanks">
+        از انتخاب شما سپاسگزاریم
+      </p>
+      <div class="andisha-receipt-actions">
+        <button type="button" id="receiptPrint">چاپ / ذخیره PDF</button>
+        <button type="button" id="receiptClose">بستن رسید</button>
+      </div>
+    </div>
+  `;
+
+  Object.assign(receipt.style, {
+    position: "fixed",
+    inset: "0",
+    zIndex: "99999",
+    background: "rgba(10,25,50,.72)",
+    display: "grid",
+    placeItems: "center",
+    padding: "16px",
+    overflowY: "auto"
+  });
+
+  const card = receipt.querySelector(".andisha-receipt-card");
+
+  Object.assign(card.style, {
+    background: "#fff",
+    color: "#17243a",
+    width: "100%",
+    maxWidth: "430px",
+    padding: "24px",
+    borderRadius: "20px",
+    boxShadow: "0 15px 50px #0003",
+    textAlign: "center",
+    fontFamily: "Vazirmatn,Tahoma,sans-serif"
+  });
+
+  receipt.querySelector(".andisha-receipt-brand").style.cssText =
+    "color:#2458a6;font-weight:900;font-size:20px";
+
+  receipt.querySelector("h2").style.cssText =
+    "margin:8px 0 18px;font-size:19px";
+
+  const queue = receipt.querySelector("#receiptQueue");
+  queue.textContent = result.queue_label ||
+    faNumber(booking.queue_number || "");
+
+  queue.parentElement.style.cssText =
+    "background:#102a56;color:white;padding:16px;border-radius:14px;margin-bottom:18px";
+
+  queue.style.cssText =
+    "display:block;font-size:38px;color:#d8b66a;line-height:1.5";
+
+  const details = receipt.querySelector("#receiptDetails");
+
+  const addReceiptRow = (label, value) => {
+    const row = document.createElement("div");
+    row.style.cssText =
+      "display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid #e6ebf2;text-align:right";
+
+    const title = document.createElement("span");
+    title.textContent = label;
+    title.style.color = "#718096";
+
+    const content = document.createElement("strong");
+    content.textContent = String(value ?? "—");
+
+    row.append(title, content);
+    details.appendChild(row);
+  };
+
+  addReceiptRow("نام مشتری", name);
+  addReceiptRow("کسب‌وکار", result.business_name || publicSelectedBusiness.name);
+  addReceiptRow("خدمت", result.service_name || "—");
+  addReceiptRow("تاریخ", dateText);
+  addReceiptRow("ساعت", timeText);
+  addReceiptRow("مدت خدمت", faNumber(booking.duration_minutes) + " دقیقه");
+  addReceiptRow("وضعیت", statusText);
+
+  receipt.querySelector(".andisha-receipt-thanks").style.cssText =
+    "margin:18px 0;color:#718096;font-size:13px";
+
+  const actions = receipt.querySelector(".andisha-receipt-actions");
+  actions.style.cssText =
+    "display:flex;gap:10px;margin-top:16px";
+
+  const printButton = receipt.querySelector("#receiptPrint");
+  printButton.textContent = "چاپ / ذخیره PDF";
+  printButton.style.cssText =
+    "flex:1;background:#2458a6;color:white;border:0;border-radius:10px;padding:12px;font-family:inherit";
+
+  const closeButton = receipt.querySelector("#receiptClose");
+  closeButton.style.cssText =
+    "flex:1;background:#eef3fa;color:#102a56;border:0;border-radius:10px;padding:12px;font-family:inherit";
+
+  let printStyle = document.getElementById("andishaReceiptPrintStyle");
+
+  if (!printStyle) {
+    printStyle = document.createElement("style");
+    printStyle.id = "andishaReceiptPrintStyle";
+    printStyle.textContent = `
+      @media print {
+        body * { visibility: hidden !important; }
+        #andishaReceipt,
+        #andishaReceipt * { visibility: visible !important; }
+        #andishaReceipt {
+          position: absolute !important;
+          inset: 0 !important;
+          display: block !important;
+          background: white !important;
+          padding: 0 !important;
+          overflow: visible !important;
+        }
+        #andishaReceipt .andisha-receipt-card {
+          box-shadow: none !important;
+          border: 1px solid #ddd !important;
+          margin: 20px auto !important;
+          max-width: 100% !important;
+        }
+        #andishaReceipt .andisha-receipt-actions {
+          display: none !important;
+        }
+      }
+    `;
+    document.head.appendChild(printStyle);
+  }
+
+  printButton.addEventListener("click", () => {
+    window.print();
+  });
+
+  closeButton.addEventListener("click", () => {
+    receipt.remove();
+  });
+
+  receipt.addEventListener("click", event => {
+    if (event.target === receipt) receipt.remove();
+  });
+
+  document.body.appendChild(receipt);
+}
+
       );
 
       form.reset();
