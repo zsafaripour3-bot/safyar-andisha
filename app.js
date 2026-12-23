@@ -1739,8 +1739,7 @@ if (result && result.success && result.booking) {
 
     document.head.appendChild(printStyle);
   }
-  }
-
+  
   printButton.addEventListener("click", () => {
     window.print();
   });
