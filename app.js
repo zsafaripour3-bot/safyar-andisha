@@ -1917,6 +1917,7 @@ async function init() {
 
   try {
     await initPublicBooking();
+     await initPublicBookingLookup();
 
     const connected = await testConnection();
     if (!connected) return;
