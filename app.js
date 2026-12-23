@@ -1677,36 +1677,68 @@ if (result && result.success && result.booking) {
   closeButton.style.cssText =
     "flex:1;background:#eef3fa;color:#102a56;border:0;border-radius:10px;padding:12px;font-family:inherit";
 
-  let printStyle = document.getElementById("andishaReceiptPrintStyle");
+    let printStyle = document.getElementById("andishaReceiptPrintStyle");
 
   if (!printStyle) {
     printStyle = document.createElement("style");
     printStyle.id = "andishaReceiptPrintStyle";
+
     printStyle.textContent = `
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+
       @media print {
-        body * { visibility: hidden !important; }
-        #andishaReceipt,
-        #andishaReceipt * { visibility: visible !important; }
-        #andishaReceipt {
-          position: absolute !important;
-          inset: 0 !important;
-          display: block !important;
-          background: white !important;
+        html, body {
+          height: auto !important;
+          min-height: 0 !important;
+          overflow: hidden !important;
+          margin: 0 !important;
           padding: 0 !important;
-          overflow: visible !important;
         }
+
+        body > *:not(#andishaReceipt) {
+          display: none !important;
+        }
+
+        #andishaReceipt {
+          position: static !important;
+          display: block !important;
+          width: 100% !important;
+          height: auto !important;
+          min-height: 0 !important;
+          inset: auto !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          overflow: visible !important;
+          background: white !important;
+        }
+
+        #andishaReceipt,
+        #andishaReceipt * {
+          visibility: visible !important;
+        }
+
         #andishaReceipt .andisha-receipt-card {
+          width: 100% !important;
+          max-width: 100% !important;
+          margin: 0 auto !important;
+          padding: 18px !important;
           box-shadow: none !important;
           border: 1px solid #ddd !important;
-          margin: 20px auto !important;
-          max-width: 100% !important;
+          break-inside: avoid !important;
+          page-break-inside: avoid !important;
         }
+
         #andishaReceipt .andisha-receipt-actions {
           display: none !important;
         }
       }
     `;
+
     document.head.appendChild(printStyle);
+  }
   }
 
   printButton.addEventListener("click", () => {
