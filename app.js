@@ -1395,13 +1395,20 @@ async function initPublicBooking() {
   serviceSelect.addEventListener("change", buildPublicTimes);
   dateInput.addEventListener("change", buildPublicTimes);
 
-  function buildPublicTimes() {
-    publicResetSelect("publicTime", "انتخاب ساعت");
+  
+  let publicTimesRequestId = 0;
+
+  async function buildPublicTimes() {
+    const requestId = ++publicTimesRequestId;
+
+    publicResetSelect("publicTime", "در حال بررسی ساعت‌های آزاد...");
     timeSelect.disabled = true;
 
-    if (!publicSelectedBusiness ||
-        !serviceSelect.value ||
-        !dateInput.value) return;
+    if (
+      !publicSelectedBusiness ||
+      !serviceSelect.value ||
+      !dateInput.value
+    ) return;
 
     const business = publicSelectedBusiness;
     const timezone = business.timezone || "Asia/Tehran";
@@ -1428,6 +1435,47 @@ async function initPublicBooking() {
       const parts = String(value || "00:00").split(":");
       return Number(parts[0]) * 60 + Number(parts[1]);
     };
+
+    let busySlots = [];
+
+    try {
+      const query =
+        "public-catalog?business_id=" +
+        encodeURIComponent(business.id) +
+        "&date=" +
+        encodeURIComponent(dateInput.value);
+
+      const busyData = await publicRequest(query);
+
+      if (requestId !== publicTimesRequestId) return;
+
+      if (
+        !busyData.success ||
+        !Array.isArray(busyData.busy_slots)
+      ) {
+        throw new Error("پاسخ ساعت‌های اشغال‌شده معتبر نیست.");
+      }
+
+      busySlots = busyData.busy_slots;
+
+    } catch (error) {
+      if (requestId !== publicTimesRequestId) return;
+
+      console.error("Busy slots error:", error);
+
+      publicResetSelect(
+        "publicTime",
+        "دریافت ساعت‌ها ناموفق بود"
+      );
+
+      publicMessage(
+        "ساعت‌های آزاد دریافت نشدند. لطفاً دوباره تاریخ را انتخاب کنید."
+      );
+
+      return;
+    }
+
+    if (requestId !== publicTimesRequestId) return;
 
     const open = toMinutes(schedule.open);
     const close = toMinutes(schedule.close);
@@ -1470,6 +1518,26 @@ async function initPublicBooking() {
         continue;
       }
 
+      const slotEnd = new Date(
+        slotDate.getTime() + duration * 60000
+      );
+
+      const overlaps = busySlots.some(item => {
+        const busyStart = new Date(item.starts_at);
+
+        const busyEnd = new Date(
+          busyStart.getTime() +
+          Number(item.duration_minutes) * 60000
+        );
+
+        return (
+          slotDate < busyEnd &&
+          busyStart < slotEnd
+        );
+      });
+
+      if (overlaps) continue;
+
       const option = document.createElement("option");
       option.value = time;
       option.textContent = time;
@@ -1482,10 +1550,10 @@ async function initPublicBooking() {
 
     if (!count) {
       publicResetSelect("publicTime", "ساعت آزادی یافت نشد");
-      publicMessage("برای این تاریخ ساعت مناسبی پیدا نشد.");
+      publicMessage("برای این تاریخ ساعت آزادی پیدا نشد.");
     } else {
       publicMessage(
-        "ساعت دلخواه را انتخاب کنید.",
+        "ساعت‌های اشغال‌شده حذف شدند. ساعت دلخواه را انتخاب کنید.",
         true
       );
     }
