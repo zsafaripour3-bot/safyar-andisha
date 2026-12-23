@@ -1631,6 +1631,7 @@ if (result && result.success && result.booking) {
 
   const statusText = {
     waiting: "در انتظار",
+     serving: "در حال ارائه خدمت",
     confirmed: "تأیید شده",
     done: "انجام شده",
     cancelled: "لغو شده"
