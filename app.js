@@ -1787,43 +1787,127 @@ if (result && result.success && result.booking) {
 
 /* ---------- پایان موتور رزرو عمومی ---------- */
 
-  <!-- پیگیری عمومی نوبت مشتریان -->
-  <section id="publicLookupSection" class="panel public-booking-panel">
-    <div class="section-heading">
-      <div>
-        <span class="eyebrow">پیگیری آنلاین</span>
-        <h2>پیگیری نوبت</h2>
-      </div>
-      <span class="category-badge">بدون نیاز به حساب</span>
-    </div>
+ 
+/* ---------- پیگیری عمومی نوبت مشتریان ---------- */
 
-    <p class="muted small">
-      برای مشاهده وضعیت نوبت، شماره تماس و شماره نوبت درج‌شده روی رسید را وارد کنید.
-    </p>
+async function initPublicBookingLookup() {
+  const form = $("publicLookupForm");
+  const phoneInput = $("lookupCustomerPhone");
+  const queueInput = $("lookupQueueNumber");
+  const submitButton = $("publicLookupSubmit");
+  const message = $("publicLookupMessage");
+  const resultHost = $("publicLookupResult");
 
-    <form id="publicLookupForm" class="form-grid">
-      <label>
-        شماره تماس ثبت‌شده
-        <input id="lookupCustomerPhone" type="tel"
-          inputmode="tel" maxlength="20" autocomplete="tel" required>
-      </label>
+  if (!form || !phoneInput || !queueInput ||
+      !submitButton || !message || !resultHost) return;
 
-      <label>
-        شماره نوبت
-        <input id="lookupQueueNumber" type="text"
-          inputmode="numeric" maxlength="8"
-          placeholder="مثلاً ۰۰۱" required>
-      </label>
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
 
-      <button id="publicLookupSubmit" class="btn btn-primary full" type="submit">
-        پیگیری نوبت
-      </button>
-    </form>
+    const phone = phoneInput.value.trim();
+    const queueNumber = queueInput.value.trim();
 
-    <p id="publicLookupMessage" class="message" role="status"></p>
-    <div id="publicLookupResult" class="booking-list hidden" aria-live="polite"></div>
-  </section>
-  <!-- پایان پیگیری عمومی نوبت مشتریان -->
+    if (phone.length < 8 || phone.length > 20) {
+      message.textContent = "شماره تماس را درست وارد کنید.";
+      message.style.color = "#c34242";
+      resultHost.classList.add("hidden");
+      return;
+    }
+
+    if (!queueNumber) {
+      message.textContent = "شماره نوبت را وارد کنید.";
+      message.style.color = "#c34242";
+      resultHost.classList.add("hidden");
+      return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = "در حال بررسی...";
+    message.textContent = "در حال دریافت اطلاعات نوبت...";
+    message.style.color = "#2458a6";
+    resultHost.classList.add("hidden");
+    resultHost.replaceChildren();
+
+    try {
+      const data = await publicRequest("public-booking-lookup", {
+        method: "POST",
+        body: JSON.stringify({
+          customer_phone: phone,
+          queue_number: queueNumber
+        })
+      });
+
+      if (!data.found || !Array.isArray(data.bookings) ||
+          data.bookings.length === 0) {
+        message.textContent =
+          data.message || "نوبتی با این مشخصات پیدا نشد.";
+        message.style.color = "#c34242";
+        return;
+      }
+
+      const statusClass = {
+        waiting: "waiting",
+        serving: "serving",
+        done: "done",
+        cancelled: "cancelled"
+      };
+
+      resultHost.innerHTML = data.bookings.map(item => {
+        let dateText = "—";
+
+        if (item.starts_at) {
+          const date = new Date(item.starts_at);
+
+          if (!Number.isNaN(date.getTime())) {
+            dateText = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+              dateStyle: "full",
+              timeStyle: "short",
+              timeZone: "Asia/Tehran"
+            }).format(date);
+          }
+        }
+
+        const queueText = faNumber(
+          String(item.queue_number ?? queueNumber).padStart(3, "0")
+        );
+
+        return `
+          <article class="booking-card">
+            <div>
+              <b>نوبت ${escapeHtml(queueText)}</b>
+              <small>
+                کسب‌وکار: ${escapeHtml(item.business_name || "—")}<br>
+                خدمت: ${escapeHtml(item.service_name || "—")}<br>
+                تاریخ و ساعت: ${escapeHtml(dateText)}
+              </small>
+            </div>
+            <div class="booking-actions">
+              <span class="status ${statusClass[item.status] || ""}">
+                ${escapeHtml(item.status_label || "نامشخص")}
+              </span>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      resultHost.classList.remove("hidden");
+      message.textContent = "اطلاعات نوبت شما پیدا شد.";
+      message.style.color = "#198754";
+
+    } catch (error) {
+      console.error("Public booking lookup error:", error);
+      message.textContent =
+        "پیگیری انجام نشد: " + (error.message || "خطای نامشخص");
+      message.style.color = "#c34242";
+
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = "پیگیری نوبت";
+    }
+  });
+}
+
+/* ---------- پایان پیگیری عمومی نوبت مشتریان ---------- */
 
 /* ---------- شروع برنامه ---------- */
 
