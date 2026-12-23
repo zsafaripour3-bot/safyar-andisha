@@ -1787,6 +1787,44 @@ if (result && result.success && result.booking) {
 
 /* ---------- پایان موتور رزرو عمومی ---------- */
 
+  <!-- پیگیری عمومی نوبت مشتریان -->
+  <section id="publicLookupSection" class="panel public-booking-panel">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">پیگیری آنلاین</span>
+        <h2>پیگیری نوبت</h2>
+      </div>
+      <span class="category-badge">بدون نیاز به حساب</span>
+    </div>
+
+    <p class="muted small">
+      برای مشاهده وضعیت نوبت، شماره تماس و شماره نوبت درج‌شده روی رسید را وارد کنید.
+    </p>
+
+    <form id="publicLookupForm" class="form-grid">
+      <label>
+        شماره تماس ثبت‌شده
+        <input id="lookupCustomerPhone" type="tel"
+          inputmode="tel" maxlength="20" autocomplete="tel" required>
+      </label>
+
+      <label>
+        شماره نوبت
+        <input id="lookupQueueNumber" type="text"
+          inputmode="numeric" maxlength="8"
+          placeholder="مثلاً ۰۰۱" required>
+      </label>
+
+      <button id="publicLookupSubmit" class="btn btn-primary full" type="submit">
+        پیگیری نوبت
+      </button>
+    </form>
+
+    <p id="publicLookupMessage" class="message" role="status"></p>
+    <div id="publicLookupResult" class="booking-list hidden" aria-live="polite"></div>
+  </section>
+  <!-- پایان پیگیری عمومی نوبت مشتریان -->
+
 /* ---------- شروع برنامه ---------- */
 
 async function init() {
