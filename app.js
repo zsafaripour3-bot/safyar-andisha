@@ -2016,16 +2016,30 @@ async function initPublicBookingLookup() {
 
 /* ---------- شروع برنامه ---------- */
 
+
+/* ---------- شروع برنامه ---------- */
+
 async function init() {
   if (initializing) return;
   initializing = true;
 
   try {
+    // اعلام آماده بودن برنامک به ایتا
+    const eitaaWebApp = window.Eitaa?.WebApp;
+
+    if (
+      eitaaWebApp &&
+      typeof eitaaWebApp.ready === "function"
+    ) {
+      eitaaWebApp.ready();
+    }
+
     await initPublicBooking();
-     await initPublicBookingLookup();
+    await initPublicBookingLookup();
 
     const connected = await testConnection();
     if (!connected) return;
+
     const { data, error } = await supabaseClient.auth.getSession();
     if (error) throw error;
 
@@ -2069,6 +2083,9 @@ if (document.readyState === "loading") {
 } else {
   init();
 }
+
+/* ---------- پایان راه‌اندازی برنامه ---------- */
+
 
 /* ---------- تنظیم نمایش عمومی کسب‌وکار ---------- */
 
