@@ -1576,6 +1576,10 @@ async function initPublicBooking() {
 
     const name = $("publicCustomerName").value.trim();
     const phone = $("publicCustomerPhone").value.trim();
+     if (phone.length < 8 || phone.length > 20) {
+  publicMessage("لطفاً شماره تماس معتبر را وارد کنید.");
+  return;
+}
 
     if (name.length < 2) {
       publicMessage("نام مشتری باید حداقل دو نویسه باشد.");
