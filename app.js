@@ -1902,7 +1902,7 @@ async function initPublicBookingLookup() {
       !submitButton || !message || !resultHost) return;
 
   form.addEventListener("submit", async event => {
-      form.addEventListener("submit", async event => {
+      
     event.preventDefault();
 
     const phone = normalizeIranPhone(phoneInput.value);
