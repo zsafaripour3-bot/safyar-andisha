@@ -490,3 +490,81 @@ code {
     flex-direction: column;
   }
 }
+
+/* چیدمان تنظیم ساعت کاری */
+.working-hours-section {
+  margin-top: 24px;
+}
+
+.timezone-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 320px;
+  margin: 14px 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.timezone-label select,
+.working-day input[type="time"] {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+  font: inherit;
+}
+
+.working-days {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.working-day {
+  display: grid;
+  grid-template-columns: 1.1fr repeat(4, 1fr);
+  align-items: end;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #f8faff;
+}
+
+.working-day label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.working-day .day-name {
+  flex-direction: row;
+  align-items: center;
+  font-weight: 800;
+}
+
+.working-day .day-name input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+}
+
+@media (max-width: 720px) {
+  .working-day {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .working-day .day-name {
+    grid-column: 1 / -1;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
