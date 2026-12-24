@@ -773,6 +773,7 @@ async function selectBusiness(business) {
   }
 
   fillWorkingHoursForm(business);
+   renderPublicBookingSetting(business);
   renderBusinesses();
 
   await Promise.all([
@@ -2068,3 +2069,98 @@ if (document.readyState === "loading") {
 } else {
   init();
 }
+
+/* ---------- تنظیم نمایش عمومی کسب‌وکار ---------- */
+
+function renderPublicBookingSetting(business) {
+  const workspace = $("businessWorkspace");
+  if (!workspace || !business) return;
+
+  let panel = $("publicBookingSettings");
+
+  if (!panel) {
+    panel = document.createElement("section");
+    panel.id = "publicBookingSettings";
+    panel.style.cssText =
+      "padding:16px;margin:16px 0;border:1px solid #d8e2f0;border-radius:14px;background:#f7faff";
+
+    const heading = workspace.querySelector(":scope > .section-heading");
+
+    if (heading) {
+      heading.insertAdjacentElement("afterend", panel);
+    } else {
+      workspace.prepend(panel);
+    }
+  }
+
+  panel.innerHTML = `
+    <h3>نمایش عمومی و رزرو آنلاین</h3>
+
+    <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+      <input
+        id="publicBookingEnabled"
+        type="checkbox"
+        style="width:20px;height:20px"
+      >
+      <strong>فعال‌سازی رزرو عمومی</strong>
+    </label>
+
+    <p id="publicBookingStatus" class="muted small">
+      وضعیت رزرو عمومی
+    </p>
+  `;
+
+  const checkbox = $("publicBookingEnabled");
+  const status = $("publicBookingStatus");
+
+  checkbox.checked = business.public_booking_enabled === true;
+
+  status.textContent = checkbox.checked
+    ? "رزرو عمومی فعال است."
+    : "رزرو عمومی غیرفعال است.";
+
+  checkbox.addEventListener("change", async () => {
+    const enabled = checkbox.checked;
+    checkbox.disabled = true;
+    status.textContent = "در حال ذخیره...";
+
+    try {
+      if (!currentUser || !supabaseClient) {
+        throw new Error("لطفاً دوباره وارد حساب کاربری شوید.");
+      }
+
+      const { data, error } = await supabaseClient
+        .from("businesses")
+        .update({ public_booking_enabled: enabled })
+        .eq("id", business.id)
+        .eq("owner_id", currentUser.id)
+        .select("*")
+        .single();
+
+      if (error) throw error;
+
+      selectedBusiness = data;
+
+      businesses = businesses.map(item =>
+        item.id === data.id ? data : item
+      );
+
+      status.textContent = enabled
+        ? "رزرو عمومی فعال شد."
+        : "رزرو عمومی غیرفعال شد.";
+
+      renderBusinesses();
+      toast("تنظیمات رزرو عمومی ذخیره شد.");
+
+    } catch (error) {
+      checkbox.checked = !enabled;
+      status.textContent = "ذخیره انجام نشد؛ دوباره تلاش کنید.";
+      showError(error, "ذخیره تنظیمات ناموفق بود");
+
+    } finally {
+      checkbox.disabled = false;
+    }
+  });
+}
+
+/* ---------- پایان تنظیم نمایش عمومی ---------- */
