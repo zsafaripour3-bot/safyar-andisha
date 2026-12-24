@@ -995,20 +995,24 @@ function serviceNameOf(booking) {
 }
 
 function renderBookings() {
-  const today = new Date();
+    const timezone = selectedBusiness?.timezone || "Asia/Tehran";
 
-  const start = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate()
-  );
+  function dateKeyInTimezone(date) {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).formatToParts(date);
 
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
+    const part = type => parts.find(item => item.type === type)?.value;
+    return `${part("year")}-${part("month")}-${part("day")}`;
+  }
+
+  const todayKey = dateKeyInTimezone(new Date());
 
   const todayItems = bookings.filter(booking => {
-    const date = new Date(booking.starts_at);
-    return date >= start && date < end;
+    return dateKeyInTimezone(new Date(booking.starts_at)) === todayKey;
   });
 
   if ($("statToday")) {
