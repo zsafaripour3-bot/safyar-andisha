@@ -1593,11 +1593,16 @@ async function initPublicBooking() {
     }
 
     const name = $("publicCustomerName").value.trim();
-    const phone = $("publicCustomerPhone").value.trim();
-     if (phone.length < 8 || phone.length > 20) {
-  publicMessage("لطفاً شماره تماس معتبر را وارد کنید.");
+const phoneInput = $("publicCustomerPhone");
+const phone = normalizeIranPhone(phoneInput.value);
+
+if (!isValidIranPhone(phone)) {
+  publicMessage("شماره موبایل یا تلفن ثابت معتبر وارد کنید.");
+  phoneInput.focus();
   return;
 }
+
+phoneInput.value = phone;
 
     if (name.length < 2) {
       publicMessage("نام مشتری باید حداقل دو نویسه باشد.");
