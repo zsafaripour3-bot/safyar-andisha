@@ -1904,7 +1904,7 @@ async function initPublicBookingLookup() {
   form.addEventListener("submit", async event => {
     event.preventDefault();
 
-    const phone = phoneInput.value.trim();
+    const phone = normalizeIranPhone(phoneInput.value);
     const queueNumber = queueInput.value.trim();
 
     if (phone.length < 8 || phone.length > 20) {
