@@ -1902,18 +1902,21 @@ async function initPublicBookingLookup() {
       !submitButton || !message || !resultHost) return;
 
   form.addEventListener("submit", async event => {
-    if (!isValidIranPhone(phone)) {
-  message.textContent = "شماره موبایل یا تلفن ثابت معتبر وارد کنید.";
-  message.style.color = "#c34242";
-  resultHost.classList.add("hidden");
-  return;
-}
+      form.addEventListener("submit", async event => {
+    event.preventDefault();
 
-phoneInput.value = phone;
+    const phone = normalizeIranPhone(phoneInput.value);
+    const queueNumber = queueInput.value.trim();
+
+    if (!isValidIranPhone(phone)) {
+      message.textContent =
+        "شماره موبایل یا تلفن ثابت معتبر وارد کنید.";
       message.style.color = "#c34242";
       resultHost.classList.add("hidden");
       return;
     }
+
+    phoneInput.value = phone;
 
     if (!queueNumber) {
       message.textContent = "شماره نوبت را وارد کنید.";
