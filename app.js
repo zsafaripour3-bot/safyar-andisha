@@ -1907,7 +1907,14 @@ async function initPublicBookingLookup() {
     const phone = normalizeIranPhone(phoneInput.value);
     const queueNumber = queueInput.value.trim();
 
-    if (phone.length < 8 || phone.length > 20) {
+    if (!isValidIranPhone(phone)) {
+  message.textContent = "شماره موبایل یا تلفن ثابت معتبر وارد کنید.";
+  message.style.color = "#c34242";
+  resultHost.classList.add("hidden");
+  return;
+}
+
+phoneInput.value = phone;
       message.textContent = "شماره تماس را درست وارد کنید.";
       message.style.color = "#c34242";
       resultHost.classList.add("hidden");
