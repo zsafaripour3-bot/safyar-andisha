@@ -1143,7 +1143,25 @@ function publicMessage(message, success = false) {
   el.textContent = message;
   el.style.color = success ? "#198754" : "#c34242";
 }
+function normalizeIranPhone(value) {
+  let phone = String(value || "")
+    .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+    .replace(/[^\d]/g, "");
 
+  if (phone.startsWith("0098")) {
+    phone = "0" + phone.slice(4);
+  } else if (phone.startsWith("98")) {
+    phone = "0" + phone.slice(2);
+  }
+
+  return phone;
+}
+
+function isValidIranPhone(phone) {
+  return /^09\d{9}$/.test(phone) ||
+         /^0[1-8]\d{9}$/.test(phone);
+}
 function publicResetSelect(id, message) {
   const el = $(id);
   if (!el) return;
