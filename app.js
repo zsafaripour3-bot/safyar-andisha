@@ -1902,11 +1902,6 @@ async function initPublicBookingLookup() {
       !submitButton || !message || !resultHost) return;
 
   form.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const phone = normalizeIranPhone(phoneInput.value);
-    const queueNumber = queueInput.value.trim();
-
     if (!isValidIranPhone(phone)) {
   message.textContent = "شماره موبایل یا تلفن ثابت معتبر وارد کنید.";
   message.style.color = "#c34242";
@@ -1915,7 +1910,6 @@ async function initPublicBookingLookup() {
 }
 
 phoneInput.value = phone;
-      message.textContent = "شماره تماس را درست وارد کنید.";
       message.style.color = "#c34242";
       resultHost.classList.add("hidden");
       return;
