@@ -2081,7 +2081,7 @@ async function init() {
 
     const connected = await testConnection();
     if (!connected) return;
-
+    initEitaaLogin(eitaaWebApp);
     const { data, error } = await supabaseClient.auth.getSession();
     if (error) throw error;
 
