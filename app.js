@@ -2067,9 +2067,11 @@ function initEitaaLogin(eitaaWebApp) {
   if (!initData) {
   button.classList.remove("hidden");
   button.disabled = true;
-  button.textContent = eitaaWebApp
-    ? "ایتا شناسایی شد؛ اطلاعات ورود دریافت نشد"
-    : "SDK ایتا شناسایی نشد";
+
+  button.textContent = eitaaWebApp?.initDataUnsafe?.user
+    ? "اطلاعات کاربر دریافت شد؛ داده امن ورود خالی است"
+    : "SDK شناسایی شد؛ اطلاعات کاربر دریافت نشد";
+
   return;
 }
 
