@@ -2068,13 +2068,14 @@ function initEitaaLogin(eitaaWebApp) {
   button.classList.remove("hidden");
   button.disabled = true;
 
-  button.textContent = eitaaWebApp?.initDataUnsafe?.user
-    ? "اطلاعات کاربر دریافت شد؛ داده امن ورود خالی است"
-    : "SDK شناسایی شد؛ اطلاعات کاربر دریافت نشد";
+  const version = eitaaWebApp?.version || "نامشخص";
+  const platform = eitaaWebApp?.platform || "نامشخص";
+
+  button.textContent =
+    `نسخه: ${version} | محیط: ${platform} | داده: ${initData?.length || 0}`;
 
   return;
 }
-
   button.classList.remove("hidden");
 
   button.addEventListener("click", async () => {
