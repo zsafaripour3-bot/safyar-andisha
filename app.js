@@ -2065,9 +2065,13 @@ function initEitaaLogin(eitaaWebApp) {
   const initData = eitaaWebApp?.initData;
 
   if (!initData) {
-    button.classList.add("hidden");
-    return;
-  }
+  button.classList.remove("hidden");
+  button.disabled = true;
+  button.textContent = eitaaWebApp
+    ? "ایتا شناسایی شد؛ اطلاعات ورود دریافت نشد"
+    : "SDK ایتا شناسایی نشد";
+  return;
+}
 
   button.classList.remove("hidden");
 
