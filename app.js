@@ -2056,7 +2056,114 @@ async function initPublicBookingLookup() {
 
 /* ---------- پایان پیگیری عمومی نوبت مشتریان ---------- */
 
-/* ---------- شروع برنامه ---------- */
+/* ---------- ورود و اتصال حساب با ایتا ---------- */
+
+function initEitaaLogin(eitaaWebApp) {
+  const button = $("eitaaLoginBtn");
+  if (!button) return;
+
+  const initData = eitaaWebApp?.initData;
+
+  if (!initData) {
+    button.classList.add("hidden");
+    return;
+  }
+
+  button.classList.remove("hidden");
+
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    setMessage("در حال اتصال امن به ایتا…", true);
+
+    try {
+      const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const accessToken = sessionData.session?.access_token;
+
+      const headers = {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY
+      };
+
+      if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+      }
+
+      const response = await fetchWithTimeout(
+        `${SUPABASE_URL}/functions/v1/eitaa-session`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ initData })
+        },
+        15000
+      );
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        if (
+          response.status === 404 ||
+          result.mode === "not_linked"
+        ) {
+          throw new Error(
+            "ابتدا با ایمیل و گذرواژه وارد حساب قبلی شوید؛ سپس دوباره اتصال ایتا را بزنید."
+          );
+        }
+
+        throw new Error(
+          result.error || result.message || "اتصال به ایتا ناموفق بود."
+        );
+      }
+
+      if (result.mode === "linked") {
+        setMessage("حساب ایتای شما با حساب صف‌یار متصل شد.", true);
+        toast("اتصال ایتا موفق بود.");
+        return;
+      }
+
+      if (result.mode === "login") {
+        if (!result.token_hash || !result.type) {
+          throw new Error("اطلاعات ورود ایتا ناقص است.");
+        }
+
+        const { data, error } =
+          await supabaseClient.auth.verifyOtp({
+            token_hash: result.token_hash,
+            type: result.type
+          });
+
+        if (error) throw error;
+
+        if (!data.user) {
+          throw new Error("ورود انجام نشد؛ دوباره تلاش کنید.");
+        }
+
+        showApp(data.user);
+        await loadBusinesses();
+
+        setMessage("ورود با حساب ایتا موفق بود.", true);
+        toast("خوش آمدید.");
+        return;
+      }
+
+      throw new Error("پاسخ سرور قابل شناسایی نیست.");
+
+    } catch (error) {
+      console.error("Eitaa login error:", error);
+      setMessage(
+        friendlyError(error, error.message || "ورود با ایتا ناموفق بود.")
+      );
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+/* ---------- پایان ورود و اتصال ایتا ---------- */
 
 
 /* ---------- شروع برنامه ---------- */
