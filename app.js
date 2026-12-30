@@ -2066,13 +2066,19 @@ function initEitaaLogin(eitaaWebApp) {
 
   if (!initData) {
   button.classList.remove("hidden");
-  button.disabled = true;
+  button.disabled = false;
 
   const version = eitaaWebApp?.version || "نامشخص";
   const platform = eitaaWebApp?.platform || "نامشخص";
 
-  button.textContent =
-    `نسخه: ${version} | محیط: ${platform} | داده: ${initData?.length || 0}`;
+  button.textContent = "بررسی اتصال ایتا";
+
+  button.onclick = () => {
+    setMessage(
+      `داده ورود ایتا دریافت نشده است. نسخه: ${version} | محیط: ${platform} | initData: خالی`,
+      false
+    );
+  };
 
   return;
 }
