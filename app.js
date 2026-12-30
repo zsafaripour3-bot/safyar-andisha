@@ -2174,7 +2174,19 @@ async function init() {
 
   try {
     // اعلام آماده بودن برنامک به ایتا
-    const eitaaWebApp = window.Eitaa?.WebApp;
+    const eitaaWebApp =
+  window.Eitaa?.WebApp ||
+  window.EitaaWebApp ||
+  window.Telegram?.WebApp;
+
+console.log("Eitaa SDK check:", {
+  Eitaa: !!window.Eitaa,
+  EitaaWebApp: !!window.EitaaWebApp,
+  Telegram: !!window.Telegram,
+  WebApp: !!eitaaWebApp,
+  initData: !!eitaaWebApp?.initData,
+  initDataLength: eitaaWebApp?.initData?.length || 0
+});
 
     if (
       eitaaWebApp &&
