@@ -30,6 +30,8 @@ let bookings = [];
 let currentUser = null;
 let initializing = false;
 let bookingsRealtimeChannel = null;
+let eitaaBackButtonHandler = null;
+let eitaaBackButtonBound = false;
 const configured =
   SUPABASE_URL.startsWith("https://") &&
   (
@@ -525,7 +527,10 @@ function renderBusinesses() {
       const business = businesses.find(
         item => item.id === element.dataset.id
       );
-      if (business) selectBusiness(business);
+      if (business) {
+  selectBusiness(business);
+  setupEitaaBackButton();
+}
     });
   });
 }
@@ -2220,3 +2225,45 @@ function renderPublicBookingSetting(business) {
 }
 
 /* ---------- پایان تنظیم نمایش عمومی ---------- */
+function hideEitaaBackButton() {
+  const backButton = window.Eitaa?.WebApp?.BackButton;
+  if (backButton && typeof backButton.hide === "function") {
+    backButton.hide();
+  }
+}
+
+function returnToBusinessList() {
+  stopBookingsRealtime();
+  selectedBusiness = null;
+  services = [];
+  bookings = [];
+
+  $("businessWorkspace")?.classList.add("hidden");
+  renderBusinesses();
+  hideEitaaBackButton();
+}
+
+function setupEitaaBackButton() {
+  const backButton = window.Eitaa?.WebApp?.BackButton;
+
+  if (!backButton || typeof backButton.show !== "function") return;
+
+  if (!eitaaBackButtonBound) {
+    eitaaBackButtonHandler = () => {
+      const workspace = $("businessWorkspace");
+
+      if (workspace && !workspace.classList.contains("hidden")) {
+        returnToBusinessList();
+      }
+    };
+
+    backButton.onClick(eitaaBackButtonHandler);
+    eitaaBackButtonBound = true;
+  }
+
+  if (!$("businessWorkspace")?.classList.contains("hidden")) {
+    backButton.show();
+  } else {
+    backButton.hide();
+  }
+}
