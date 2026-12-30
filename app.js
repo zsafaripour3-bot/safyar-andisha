@@ -29,7 +29,7 @@ let services = [];
 let bookings = [];
 let currentUser = null;
 let initializing = false;
-
+let bookingsRealtimeChannel = null;
 const configured =
   SUPABASE_URL.startsWith("https://") &&
   (
@@ -435,7 +435,7 @@ on("logoutBtn", "click", async () => {
     showError(error, "خروج ناموفق بود");
     return;
   }
-
+stopBookingsRealtime();
   selectedBusiness = null;
   businesses = [];
   services = [];
@@ -780,6 +780,7 @@ async function selectBusiness(business) {
     loadServices(),
     loadBookings()
   ]);
+   subscribeToBookingsRealtime();
 }
 
 /* ---------- خدمات ---------- */
@@ -965,6 +966,42 @@ on("bookingForm", "submit", async event => {
     showError(error, "ثبت نوبت ناموفق بود");
   }
 });
+/* ---------- به‌روزرسانی زنده صف ---------- */
+
+function stopBookingsRealtime() {
+  if (!bookingsRealtimeChannel || !supabaseClient) return;
+
+  supabaseClient.removeChannel(bookingsRealtimeChannel);
+  bookingsRealtimeChannel = null;
+}
+
+function subscribeToBookingsRealtime() {
+  if (!supabaseClient || !selectedBusiness) return;
+
+  stopBookingsRealtime();
+
+  const businessId = selectedBusiness.id;
+
+  bookingsRealtimeChannel = supabaseClient
+    .channel(`bookings-live-${businessId}`)
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "bookings",
+        filter: `business_id=eq.${businessId}`
+      },
+      async () => {
+        if (selectedBusiness?.id === businessId) {
+          await loadBookings();
+        }
+      }
+    )
+    .subscribe(status => {
+      console.log("وضعیت اتصال زنده صف:", status);
+    });
+}
 
 /* ---------- دریافت صف ---------- */
 
@@ -2047,6 +2084,7 @@ async function init() {
       showApp(data.session.user);
       await loadBusinesses();
     } else {
+      stopBookingsRealtime();
       showAuth();
     }
 
@@ -2057,6 +2095,7 @@ async function init() {
         showApp(session.user);
         setTimeout(() => loadBusinesses(), 0);
       } else {
+         stopBookingsRealtime();
         selectedBusiness = null;
         businesses = [];
         services = [];
