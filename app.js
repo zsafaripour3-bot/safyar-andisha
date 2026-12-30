@@ -2061,7 +2061,8 @@ async function initPublicBookingLookup() {
 function initEitaaLogin(eitaaWebApp) {
   const button = $("eitaaLoginBtn");
   if (!button) return;
-
+   
+button.textContent = "ورود / اتصال حساب با ایتا";
   const initData = eitaaWebApp?.initData;
 
   if (!initData) {
@@ -2074,11 +2075,10 @@ function initEitaaLogin(eitaaWebApp) {
   button.textContent = "بررسی اتصال ایتا";
 
   button.onclick = () => {
-    setMessage(
-      `داده ورود ایتا دریافت نشده است. نسخه: ${version} | محیط: ${platform} | initData: خالی`,
-      false
-    );
-  };
+  toast(
+    `داده ورود ایتا دریافت نشده است. نسخه: ${version} | محیط: ${platform} | initData: خالی`
+  );
+};
 
   return;
 }
@@ -2167,9 +2167,9 @@ function initEitaaLogin(eitaaWebApp) {
 
     } catch (error) {
       console.error("Eitaa login error:", error);
-      setMessage(
-        friendlyError(error, error.message || "ورود با ایتا ناموفق بود.")
-      );
+      toast(
+  friendlyError(error, error.message || "ورود با ایتا ناموفق بود.")
+);
     } finally {
       button.disabled = false;
     }
