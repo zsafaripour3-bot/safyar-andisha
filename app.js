@@ -2058,7 +2058,7 @@ async function initPublicBookingLookup() {
 
 /* ---------- ورود و اتصال حساب با ایتا ---------- */
 
-function initEitaaLogin(eitaaWebApp) {
+async function initEitaaLogin(eitaaWebApp) {
   const button = $("eitaaLoginBtn");
   if (!button) return;
    
@@ -2084,7 +2084,7 @@ button.textContent = "ورود / اتصال حساب با ایتا";
 }
   button.classList.remove("hidden");
 
-  button.addEventListener("click", async () => {
+  const runEitaaLogin = async () => {
     button.disabled = true;
     setMessage("در حال اتصال امن به ایتا…", true);
 
@@ -2173,7 +2173,9 @@ button.textContent = "ورود / اتصال حساب با ایتا";
     } finally {
       button.disabled = false;
     }
-  });
+    };
+   button.onclick = runEitaaLogin;
+await runEitaaLogin();
 }
 
 /* ---------- پایان ورود و اتصال ایتا ---------- */
@@ -2213,7 +2215,7 @@ console.log("Eitaa SDK check:", {
 
     const connected = await testConnection();
     if (!connected) return;
-    initEitaaLogin(eitaaWebApp);
+    await initEitaaLogin(eitaaWebApp);
     const { data, error } = await supabaseClient.auth.getSession();
     if (error) throw error;
 
