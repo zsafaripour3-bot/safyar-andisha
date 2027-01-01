@@ -1227,12 +1227,21 @@ function requestEitaaContact() {
 
       const contactData = event.responseUnsafe || {};
 
+const contact = contactData.contact;
+let contactFields = [];
+
+if (contact && typeof contact === "object") {
+  contactFields = Object.keys(contact);
+} else if (typeof contact === "string") {
+  try {
+    contactFields = Object.keys(JSON.parse(contact));
+  } catch (error) {}
+}
+
 publicMessage(
-  "فیلدهای دریافتی از ایتا: " +
-  Object.keys(contactData).join("، "),
+  "فیلدهای داخل contact: " + contactFields.join("، "),
   true
 );
-
 console.log("Eitaa contact field names:", Object.keys(contactData));
 return;
 
