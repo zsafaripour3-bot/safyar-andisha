@@ -1226,24 +1226,14 @@ function requestEitaaContact() {
       }
 
       const contactData = event.responseUnsafe || {};
+      const contact = contactData.contact || {};
 
-const contact = contactData.contact;
-let contactFields = [];
+      const phone = normalizeIranPhone(contact.phone || "");
 
-if (contact && typeof contact === "object") {
-  contactFields = Object.keys(contact);
-} else if (typeof contact === "string") {
-  try {
-    contactFields = Object.keys(JSON.parse(contact));
-  } catch (error) {}
-}
-
-publicMessage(
-  "فیلدهای داخل contact: " + contactFields.join("، "),
-  true
-);
-console.log("Eitaa contact field names:", Object.keys(contactData));
-return;
+      if (!isValidIranPhone(phone)) {
+        publicMessage("شماره تماس دریافتی از ایتا معتبر نیست.");
+        return;
+      }
 
       eitaaContactPhone = phone;
 
@@ -1252,7 +1242,7 @@ return;
         phoneInput.value = phone;
       }
 
-      publicMessage("شماره از ایتا دریافت شد.", true);
+      publicMessage("شماره تماس از ایتا دریافت شد.", true);
     });
   } catch (error) {
     console.error("Eitaa contact error:", error);
