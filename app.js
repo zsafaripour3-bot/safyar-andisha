@@ -1205,6 +1205,53 @@ function isValidIranPhone(phone) {
   return /^09\d{9}$/.test(phone) ||
          /^0[1-8]\d{9}$/.test(phone);
 }
+// دریافت شماره تماس از ایتا
+let eitaaContactPhone = "";
+
+function requestEitaaContact() {
+  const webApp = window.Eitaa?.WebApp;
+
+  if (!webApp || typeof webApp.requestContact !== "function") {
+    publicMessage("دریافت شماره فقط داخل برنامک ایتا امکان‌پذیر است.");
+    return;
+  }
+
+  publicMessage("منتظر اجازه شما برای دریافت شماره از ایتا هستیم...", true);
+
+  try {
+    webApp.requestContact((sent, event) => {
+      if (!sent || event?.status !== "sent") {
+        publicMessage("دریافت شماره انجام نشد یا درخواست لغو شد.");
+        return;
+      }
+
+      const contactData = event.responseUnsafe || {};
+
+      const phone = normalizeIranPhone(
+        contactData.phone_number ||
+        contactData.phone ||
+        ""
+      );
+
+      if (!isValidIranPhone(phone)) {
+        publicMessage("شماره تماس معتبر از ایتا دریافت نشد.");
+        return;
+      }
+
+      eitaaContactPhone = phone;
+
+      const phoneInput = $("publicCustomerPhone");
+      if (phoneInput) {
+        phoneInput.value = phone;
+      }
+
+      publicMessage("شماره از ایتا دریافت شد.", true);
+    });
+  } catch (error) {
+    console.error("Eitaa contact error:", error);
+    publicMessage("دریافت شماره از ایتا با خطا روبه‌رو شد.");
+  }
+}
 function publicResetSelect(id, message) {
   const el = $(id);
   if (!el) return;
