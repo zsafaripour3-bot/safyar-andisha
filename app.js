@@ -1839,6 +1839,7 @@ if (result && result.success && result.booking) {
     row.append(title, content);
     details.appendChild(row);
   };
+   addReceiptRow("کد پیگیری", booking.id);
 
   addReceiptRow("نام مشتری", name);
   addReceiptRow("کسب‌وکار", result.business_name || publicSelectedBusiness.name);
