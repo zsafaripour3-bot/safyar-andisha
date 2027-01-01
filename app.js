@@ -1670,6 +1670,7 @@ async function initPublicBooking() {
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
+     const name = $("publicCustomerName").value.trim();
 
     if (!publicSelectedBusiness ||
         !serviceSelect.value ||
@@ -1679,9 +1680,8 @@ async function initPublicBooking() {
       return;
     }
 
-    const name = $("publicCustomerName").value.trim();
-const phoneInput = $("publicCustomerPhone");
-const phone = normalizeIranPhone(phoneInput.value);
+    const phoneInput = $("publicCustomerPhone");
+const phone = normalizeIranPhone(eitaaContactPhone || phoneInput.value);
 
 if (!isValidIranPhone(phone)) {
   publicMessage("شماره موبایل یا تلفن ثابت معتبر وارد کنید.");
