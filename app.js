@@ -1227,16 +1227,14 @@ function requestEitaaContact() {
 
       const contactData = event.responseUnsafe || {};
 
-      const phone = normalizeIranPhone(
-        contactData.phone_number ||
-        contactData.phone ||
-        ""
-      );
+publicMessage(
+  "فیلدهای دریافتی از ایتا: " +
+  Object.keys(contactData).join("، "),
+  true
+);
 
-      if (!isValidIranPhone(phone)) {
-        publicMessage("شماره تماس معتبر از ایتا دریافت نشد.");
-        return;
-      }
+console.log("Eitaa contact field names:", Object.keys(contactData));
+return;
 
       eitaaContactPhone = phone;
 
