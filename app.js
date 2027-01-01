@@ -1843,7 +1843,7 @@ if (result && result.success && result.booking) {
 
   addReceiptRow("نام مشتری", name);
   addReceiptRow("کسب‌وکار", result.business_name || publicSelectedBusiness.name);
-  addReceiptRow("خدمت", result.service_name || "—");
+  addReceiptRow("خدمت", result.service_name || serviceSelect.selectedOptions[0]?.textContent?.trim() || "—");
   addReceiptRow("تاریخ", dateText);
   addReceiptRow("ساعت", timeText);
   addReceiptRow("مدت خدمت", faNumber(booking.duration_minutes) + " دقیقه");
