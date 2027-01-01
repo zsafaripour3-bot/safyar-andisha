@@ -1981,21 +1981,19 @@ if (result && result.success && result.booking) {
 async function initPublicBookingLookup() {
   const form = $("publicLookupForm");
   const phoneInput = $("lookupCustomerPhone");
-  const queueInput = $("lookupQueueNumber");
+  const bookingIdInput = $("lookupBookingId");
   const submitButton = $("publicLookupSubmit");
   const message = $("publicLookupMessage");
   const resultHost = $("publicLookupResult");
 
-  if (!form || !phoneInput || !queueInput ||
+  if (!form || !phoneInput || !bookingIdInput ||
       !submitButton || !message || !resultHost) return;
 
   form.addEventListener("submit", async event => {
-      
     event.preventDefault();
 
     const phone = normalizeIranPhone(phoneInput.value);
-    const queueNumber = queueInput.value.trim();
-
+    const bookingId = bookingIdInput.value.trim();
     if (!isValidIranPhone(phone)) {
       message.textContent =
         "شماره موبایل یا تلفن ثابت معتبر وارد کنید.";
@@ -2006,29 +2004,30 @@ async function initPublicBookingLookup() {
 
     phoneInput.value = phone;
 
-    if (!queueNumber) {
-      message.textContent = "شماره نوبت را وارد کنید.";
-      message.style.color = "#c34242";
-      resultHost.classList.add("hidden");
-      return;
-    }
+    if (!bookingId) {
+  message.textContent = "کد پیگیری را وارد کنید.";
+  message.style.color = "#c34242";
+  resultHost.classList.add("hidden");
+  return;
+}
 
     submitButton.disabled = true;
-    submitButton.textContent = "در حال بررسی...";
-    message.textContent = "در حال دریافت اطلاعات نوبت...";
-    message.style.color = "#2458a6";
-    resultHost.classList.add("hidden");
-    resultHost.replaceChildren();
+submitButton.textContent = "در حال بررسی...";
+message.textContent = "در حال دریافت اطلاعات نوبت...";
+message.style.color = "#2458a6";
+resultHost.classList.add("hidden");
+resultHost.replaceChildren();
 
-    try {
-      const data = await publicRequest("public-booking-lookup", {
-        method: "POST",
-        body: JSON.stringify({
-          customer_phone: phone,
-          queue_number: queueNumber
-        })
-      });
+try {
+  const bookingId = $("lookupBookingId").value.trim();
 
+  const data = await publicRequest("public-booking-lookup", {
+  method: "POST",
+  body: JSON.stringify({
+    customer_phone: phone,
+    booking_id: bookingId
+  })
+});
       if (!data.found || !Array.isArray(data.bookings) ||
           data.bookings.length === 0) {
         message.textContent =
@@ -2060,8 +2059,8 @@ async function initPublicBookingLookup() {
         }
 
         const queueText = faNumber(
-          String(item.queue_number ?? queueNumber).padStart(3, "0")
-        );
+  String(item.queue_number ?? "").padStart(3, "0")
+);
 
         return `
           <article class="booking-card">
